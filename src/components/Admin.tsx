@@ -243,7 +243,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
     }
   }
 
-  // CARREGAR PEDIDOS DO BACKEND
+  // CARREGAR PEDIDOS E FINANCEIRO DO BACKEND
   useEffect(() => {
     const hasAdminToken = Boolean(sessionStorage.getItem('sm-admin-token'))
     if (!ok && !isAdminAuthenticated && !hasAdminToken) return
@@ -259,7 +259,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
       })
     }
 
-    if (activeTab === 'financeiro') {
+    if (activeTab === 'financeiro' || activeTab === 'relatorios') {
       loadFinanceEntries()
     }
   }, [ok, isAdminAuthenticated, activeTab])
@@ -336,6 +336,56 @@ export default function Admin({ onBackToStore }: AdminProps) {
 
   const totalFinanceIncome = confirmedRevenue + manualIncome
   const netFinanceBalance = totalFinanceIncome - manualExpenses
+
+  const expensesByCategory = useMemo(() => {
+    const totals: Record<FinanceCategory, number> = {
+      venda: 0,
+      mercadoria: 0,
+      embalagem: 0,
+      frete: 0,
+      outros: 0,
+    }
+
+    for (const item of financeEntries) {
+      if (item.type === 'saida') {
+        totals[item.category] =
+          (totals[item.category] || 0) + Number(item.amount || 0)
+      }
+    }
+
+    return (Object.keys(totals) as FinanceCategory[])
+      .map(category => ({
+        category,
+        label: financeCategoryLabels[category],
+        amount: totals[category],
+      }))
+      .filter(entry => entry.amount > 0)
+      .sort((a, b) => b.amount - a.amount)
+  }, [financeEntries])
+
+  const stockChartItems = useMemo(() => {
+    return products
+      .map(product => ({
+        id: product.id,
+        name: product.name,
+        category: product.category || 'Sem categoria',
+        qty: getProductStockTotal(product),
+      }))
+      .sort((a, b) => a.qty - b.qty)
+  }, [products])
+
+  const maxStockItem = useMemo(() => {
+    return Math.max(1, ...stockChartItems.map(item => item.qty))
+  }, [stockChartItems])
+
+  const maxCashflowValue = useMemo(() => {
+    return Math.max(
+      1,
+      totalFinanceIncome,
+      manualExpenses,
+      Math.abs(netFinanceBalance)
+    )
+  }, [totalFinanceIncome, manualExpenses, netFinanceBalance])
 
   const filteredFinanceEntries = useMemo(() => {
     if (financeFilter === 'todos') return financeEntries
@@ -2451,13 +2501,227 @@ export default function Admin({ onBackToStore }: AdminProps) {
               </div>
 
               <div className="admin-content-card">
-                <h3>Relatórios detalhados</h3>
+                <h3>Vendas, despesas e lucratividade</h3>
+                <p>
+                  Comparativo entre entradas totais (pedidos confirmados + entradas manuais), saídas e saldo líquido.
+                </p>
 
-                <div className="admin-empty-state">
-                  Os gráficos de vendas, despesas e
-                  lucratividade serão adicionados depois que
-                  o controle financeiro estiver pronto.
-                </div>
+                {totalFinanceIncome === 0 && manualExpenses === 0 ? (
+                  <div className="admin-empty-state">
+                    Ainda não há pedidos confirmados nem lançamentos financeiros registrados para compor o gráfico de caixa.
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 16,
+                      marginTop: 16,
+                    }}
+                  >
+                    {[
+                      {
+                        label: 'Entradas totais (Vendas + Manuais)',
+                        value: totalFinanceIncome,
+                        color: '#1f7a4c',
+                        formatted: brl(totalFinanceIncome),
+                      },
+                      {
+                        label: 'Despesas / Saídas',
+                        value: manualExpenses,
+                        color: '#9b2c1f',
+                        formatted: brl(manualExpenses),
+                      },
+                      {
+                        label: 'Lucratividade / Saldo líquido',
+                        value: Math.max(0, netFinanceBalance),
+                        color: netFinanceBalance >= 0 ? '#2f5d3a' : '#9b2c1f',
+                        formatted: brl(netFinanceBalance),
+                      },
+                    ].map(bar => {
+                      const pct = Math.min(
+                        100,
+                        Math.round((bar.value / maxCashflowValue) * 100)
+                      )
+
+                      return (
+                        <div key={bar.label}>
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              gap: 12,
+                              marginBottom: 6,
+                              fontSize: 14,
+                            }}
+                          >
+                            <span>{bar.label}</span>
+                            <strong>{bar.formatted}</strong>
+                          </div>
+                          <div
+                            style={{
+                              height: 12,
+                              borderRadius: 999,
+                              background: '#ece7dc',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: `${pct}%`,
+                                height: '100%',
+                                background: bar.color,
+                                borderRadius: 999,
+                                transition: 'width 0.25s ease',
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="admin-content-card">
+                <h3>Despesas por categoria</h3>
+                <p>
+                  Distribuição das saídas registradas no controle financeiro.
+                </p>
+
+                {financeLoading ? (
+                  <div className="admin-empty-state">
+                    Carregando despesas...
+                  </div>
+                ) : expensesByCategory.length === 0 ? (
+                  <div className="admin-empty-state">
+                    Nenhuma despesa registrada até o momento.
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 14,
+                      marginTop: 16,
+                    }}
+                  >
+                    {expensesByCategory.map(item => {
+                      const share =
+                        manualExpenses > 0
+                          ? Math.round((item.amount / manualExpenses) * 100)
+                          : 0
+
+                      return (
+                        <div key={item.category}>
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              gap: 12,
+                              marginBottom: 6,
+                              fontSize: 14,
+                            }}
+                          >
+                            <span>
+                              <strong>{item.label}</strong> ({share}%)
+                            </span>
+                            <strong>{brl(item.amount)}</strong>
+                          </div>
+                          <div
+                            style={{
+                              height: 10,
+                              borderRadius: 999,
+                              background: '#ece7dc',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: `${share}%`,
+                                height: '100%',
+                                background: '#b4532a',
+                                borderRadius: 999,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="admin-content-card">
+                <h3>Estoque por produto</h3>
+                <p>
+                  Quantidade total de unidades por item cadastrado (itens com ≤ 5 unidades merecem atenção).
+                </p>
+
+                {stockChartItems.length === 0 ? (
+                  <div className="admin-empty-state">
+                    Nenhum produto cadastrado até o momento.
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 14,
+                      marginTop: 16,
+                    }}
+                  >
+                    {stockChartItems.map(item => {
+                      const pct = Math.round((item.qty / maxStockItem) * 100)
+                      const isLow = item.qty <= 5
+
+                      return (
+                        <div key={item.id}>
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              gap: 12,
+                              marginBottom: 6,
+                              fontSize: 14,
+                            }}
+                          >
+                            <span>
+                              <strong>{item.name}</strong> ·{' '}
+                              <small>{item.category}</small>
+                            </span>
+                            <strong
+                              className={
+                                isLow ? 'admin-finance-negative' : ''
+                              }
+                            >
+                              {item.qty === 0
+                                ? 'Esgotado'
+                                : `${item.qty} un.`}
+                            </strong>
+                          </div>
+                          <div
+                            style={{
+                              height: 10,
+                              borderRadius: 999,
+                              background: '#ece7dc',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: `${pct}%`,
+                                height: '100%',
+                                background: isLow ? '#9b2c1f' : '#2f5d3a',
+                                borderRadius: 999,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
             </>
           )}
