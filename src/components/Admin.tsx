@@ -3,7 +3,11 @@ import React from 'react'
 import { useStore, brl, stockKey } from '../store'
 import type { Product, Color, OrderStatus } from '../store'
 import AdminCustomers from '../pages/AdminCustomers'
-import { getCategories } from '../services/categories'
+import {
+  getCategories,
+  createCategory,
+  deleteCategory,
+} from '../services/categories'
 import type { Category } from '../services/categories'
 import { adminLogin } from '../services/auth'
 import { uploadProductImage } from '../services/products'
@@ -106,6 +110,10 @@ export default function Admin({ onBackToStore }: AdminProps) {
 
   // CATEGORIAS DA API
   const [categories, setCategories] = useState<Category[]>([])
+  const [newCategoryOpen, setNewCategoryOpen] = useState(false)
+  const [newCategoryName, setNewCategoryName] = useState('')
+  const [creatingCategory, setCreatingCategory] = useState(false)
+  const [deletingCategory, setDeletingCategory] = useState(false)
 
   useEffect(() => {
     getCategories()
@@ -114,6 +122,79 @@ export default function Admin({ onBackToStore }: AdminProps) {
         console.error('Erro ao carregar categorias:', error)
       })
   }, [])
+
+  const handleCreateCategory = async () => {
+    const cleanName = newCategoryName.trim()
+    if (!cleanName) {
+      alert('Digite o nome da nova categoria.')
+      return
+    }
+
+    const existing = categories.find(
+      c => c.name.toLowerCase() === cleanName.toLowerCase()
+    )
+    if (existing) {
+      setF(current => ({ ...current, category: existing.id }))
+      setNewCategoryName('')
+      setNewCategoryOpen(false)
+      return
+    }
+
+    setCreatingCategory(true)
+    try {
+      const created = await createCategory(cleanName)
+      setCategories(prev => [...prev, created])
+      setF(current => ({ ...current, category: created.id }))
+      setNewCategoryName('')
+      setNewCategoryOpen(false)
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível criar a categoria.'
+      )
+    } finally {
+      setCreatingCategory(false)
+    }
+  }
+
+  const handleDeleteCategory = async (categoryId: string) => {
+    const target = categories.find(c => c.id === categoryId)
+    if (!target) return
+
+    const hasProductsInCategory = products.some(
+      p => p.category.toLowerCase() === target.name.toLowerCase()
+    )
+    if (hasProductsInCategory) {
+      alert(
+        `Existem produtos cadastrados na categoria "${target.name}". Altere ou remova esses produtos antes de apagar.`
+      )
+      return
+    }
+
+    if (!confirm(`Deseja apagar a categoria "${target.name}"?`)) {
+      return
+    }
+
+    setDeletingCategory(true)
+    try {
+      await deleteCategory(categoryId)
+      setCategories(prev => prev.filter(c => c.id !== categoryId))
+      setF(current => ({
+        ...current,
+        category: current.category === categoryId ? '' : current.category,
+      }))
+      alert('Categoria apagada com sucesso!')
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível apagar a categoria.'
+      )
+    } finally {
+      setDeletingCategory(false)
+    }
+  }
 
   // LOGIN
   const [ok, setOk] = useState(
@@ -532,6 +613,8 @@ export default function Admin({ onBackToStore }: AdminProps) {
       ),
     })
 
+    setNewCategoryOpen(false)
+    setNewCategoryName('')
     setFormOpen(true)
     setActiveTab('produtos')
 
@@ -1156,8 +1239,8 @@ export default function Admin({ onBackToStore }: AdminProps) {
             </>
           )}
 
-        {/* FINANCEIRO */}
-        {activeTab === 'financeiro' && (
+          {/* FINANCEIRO */}
+          {activeTab === 'financeiro' && (
             <>
               <div className="admin-page-heading">
                 <div>
@@ -1790,8 +1873,12 @@ export default function Admin({ onBackToStore }: AdminProps) {
                     if (formOpen) {
                       setFormOpen(false)
                       setF(empty)
+                      setNewCategoryOpen(false)
+                      setNewCategoryName('')
                     } else {
                       setF(empty)
+                      setNewCategoryOpen(false)
+                      setNewCategoryName('')
                       setFormOpen(true)
                     }
                   }}
@@ -1836,30 +1923,113 @@ export default function Admin({ onBackToStore }: AdminProps) {
                   />
 
                   <label>Categoria</label>
-                  <select
-                    value={f.category}
-                    onChange={e =>
-                      setF({
-                        ...f,
-                        category: e.target.value,
-                      })
-                    }
+                  <div
+                    style={{
+                      display: 'flex',
+                      gap: 10,
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                    }}
                   >
-                    <option value="">
-                      Selecione uma categoria
-                    </option>
+                    <select
+                      style={{ flex: '1 1 200px', minWidth: 0 }}
+                      value={f.category}
+                      onChange={e =>
+                        setF({
+                          ...f,
+                          category: e.target.value,
+                        })
+                      }
+                    >
+                      <option value="">
+                        Selecione uma categoria
+                      </option>
 
-                    {categories
-                      .filter(category => category.active)
-                      .map(category => (
-                        <option
-                          key={category.id}
-                          value={category.id}
-                        >
-                          {category.name}
-                        </option>
-                      ))}
-                  </select>
+                      {categories
+                        .filter(category => category.active)
+                        .map(category => (
+                          <option
+                            key={category.id}
+                            value={category.id}
+                          >
+                            {category.name}
+                          </option>
+                        ))}
+                    </select>
+
+                    <button
+                      type="button"
+                      className="ghost"
+                      style={{ whiteSpace: 'nowrap', padding: '10px 14px' }}
+                      onClick={() => {
+                        setNewCategoryOpen(prev => !prev)
+                        setNewCategoryName('')
+                      }}
+                    >
+                      {newCategoryOpen ? 'Cancelar' : '+ Nova categoria'}
+                    </button>
+                  </div>
+
+                  {f.category && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'flex-end',
+                        marginTop: 4,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        className="link"
+                        disabled={deletingCategory}
+                        style={{ color: '#9b2c1f', fontSize: 13 }}
+                        onClick={() => handleDeleteCategory(f.category)}
+                      >
+                        {deletingCategory
+                          ? 'Apagando categoria...'
+                          : 'Apagar categoria selecionada'}
+                      </button>
+                    </div>
+                  )}
+
+                  {newCategoryOpen && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: 10,
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        padding: 12,
+                        borderRadius: 8,
+                        background: '#f7f5f0',
+                        border: '1px solid #e5dfd2',
+                      }}
+                    >
+                      <input
+                        type="text"
+                        style={{ flex: '1 1 180px' }}
+                        placeholder="Ex.: Conjuntos, Shorts, Bodys"
+                        value={newCategoryName}
+                        onChange={e => setNewCategoryName(e.target.value)}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            handleCreateCategory()
+                          }
+                        }}
+                      />
+
+                      <button
+                        type="button"
+                        className="solar-button"
+                        style={{ whiteSpace: 'nowrap' }}
+                        disabled={creatingCategory}
+                        onClick={handleCreateCategory}
+                      >
+                        {creatingCategory ? 'Salvando...' : 'Adicionar'}
+                      </button>
+                    </div>
+                  )}
 
                   <label>Descrição</label>
                   <textarea
