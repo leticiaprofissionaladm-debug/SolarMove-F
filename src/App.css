@@ -7,11 +7,11 @@
   width: 100%;
   max-width: 100%;
   min-height: 96px;
-  padding: 12px clamp(12px, 4vw, 7%);
+  padding: 12px clamp(14px, 4vw, 7%);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: clamp(8px, 2vw, 24px);
+  gap: clamp(10px, 2vw, 24px);
   color: var(--solar-background);
 }
 
@@ -22,8 +22,8 @@
 }
 
 .solar-brand img {
-  width: clamp(54px, 8vw, 84px);
-  height: clamp(54px, 8vw, 84px);
+  width: clamp(64px, 8vw, 88px);
+  height: clamp(64px, 8vw, 88px);
   border-radius: 50%;
   object-fit: cover;
   display: block;
@@ -52,7 +52,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: clamp(5px, 1vw, 10px);
+  gap: clamp(6px, 1vw, 10px);
   min-width: 0;
 }
 
@@ -60,14 +60,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
+  min-height: 38px;
   border: 1px solid #c5a46780;
   background: transparent;
   color: var(--solar-background);
   padding: 8px 13px;
-  border-radius: 30px;
+  border-radius: 999px;
   font-size: 12px;
+  font-weight: 500;
   line-height: 1.15;
   white-space: nowrap;
   cursor: pointer;
@@ -831,64 +833,98 @@
 
 @media (max-width: 768px) {
   .solar-header {
-    padding: 8px 10px;
+    padding: 10px 12px;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     background: #22260f;
-    min-height: 74px;
-    gap: 6px;
+    min-height: 82px;
+    gap: 8px;
+  }
+
+  .solar-brand {
+    order: 1;
   }
 
   .solar-brand img {
-    width: 58px;
-    height: 58px;
+    width: 66px;
+    height: 66px;
   }
 
   .header-actions {
+    order: 2;
     flex: 1 1 auto;
     flex-wrap: nowrap;
     justify-content: flex-end;
-    gap: 4px;
+    gap: 5px;
     min-width: 0;
   }
 
   .header-actions .icon-btn {
-    padding: 5px 7px;
-    font-size: 10px;
-    letter-spacing: -0.01em;
+    min-height: 36px;
+    padding: 5px 8px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0;
   }
 
   .header-actions .icon-btn b {
     margin-left: 2px;
-    font-size: 10px;
+    font-size: 10.5px;
   }
 
+  /* Mantém o botão "Minha conta" antes do hambúrguer */
+  .header-actions .icon-btn:last-child {
+    order: 3;
+  }
+
+  /* Botão hambúrguer posicionado à direita de "Minha conta" */
   .menu-toggle {
+    order: 4;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: none;
-    border: 0;
-    color: white;
-    font-size: 20px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    border-radius: 10px;
+    border: 1px solid #c5a46799;
+    background: rgba(255, 255, 255, 0.06);
+    color: #F7F5F0;
+    font-size: 17px;
     line-height: 1;
-    padding: 4px;
+    padding: 0;
     flex-shrink: 0;
     cursor: pointer;
+    transition: background .2s ease, border-color .2s ease;
+  }
+
+  .menu-toggle:hover {
+    background: rgba(197, 164, 103, 0.22);
+    border-color: #C5A467;
   }
 
   .nav-menu {
+    order: 5;
     display: none;
     width: 100%;
     flex-direction: column;
     align-items: flex-start;
-    gap: 12px;
-    padding: 12px 4px 6px;
+    gap: 10px;
+    padding: 14px 6px 8px;
+    border-top: 1px solid rgba(197, 164, 103, 0.25);
+    margin-top: 4px;
   }
 
   .nav-menu.active {
     display: flex;
+  }
+
+  .nav-menu a {
+    width: 100%;
+    padding: 6px 2px;
+    font-size: 14px;
+    opacity: 1;
   }
 
   .collection-grid,
@@ -907,13 +943,35 @@
 }
 
 @media (max-width: 480px) {
+  .solar-header {
+    padding: 10px 10px;
+    gap: 6px;
+  }
+
+  .solar-brand img {
+    width: 62px;
+    height: 62px;
+  }
+
+  .header-actions {
+    gap: 4px;
+  }
+
   .header-actions .icon-btn {
-    padding: 5px 6px;
-    font-size: 9.5px;
+    min-height: 34px;
+    padding: 5px 7px;
+    font-size: 10px;
   }
 
   .header-actions .icon-btn b {
-    margin-left: 2px;
+    font-size: 10px;
+  }
+
+  .menu-toggle {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    font-size: 16px;
   }
 
   .solar-button,
@@ -935,31 +993,5 @@
     align-items: flex-start;
     flex-direction: column;
     gap: 12px;
-  }
-}
-
-@media (max-width: 400px) {
-  .solar-header {
-    padding: 8px 8px;
-    gap: 4px;
-  }
-
-  .solar-brand img {
-    width: 54px;
-    height: 54px;
-  }
-
-  .header-actions {
-    gap: 3px;
-  }
-
-  .header-actions .icon-btn {
-    padding: 4px 5px;
-    font-size: 9px;
-  }
-
-  .menu-toggle {
-    font-size: 18px;
-    padding: 2px;
   }
 }

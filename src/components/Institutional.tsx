@@ -14,7 +14,7 @@ const faqs = [
   {
     question: 'Como funciona o pagamento?',
     answer:
-      'O pagamento é combinado diretamente pelo WhatsApp. A equipe confirma os detalhes e envia as orientações para pagar pelo PicPay.'
+      'O pagamento é combinado diretamente pelo WhatsApp. A equipe confirma os detalhes e envia as orientações para pagar pelo PagBank.'
   },
   {
     question: 'Qual é o prazo e o valor da entrega?',

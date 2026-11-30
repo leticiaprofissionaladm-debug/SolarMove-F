@@ -189,7 +189,7 @@ export default function CartDrawer({
         )
         .join('\n\n') +
       `\n\n*Total dos produtos: ${brl(total)}*\n\n` +
-      'Gostaria de confirmar a disponibilidade e receber as informações de pagamento pelo PicPay e entrega.'
+      'Gostaria de confirmar a disponibilidade e receber as informações de pagamento pelo PagBack e entrega.'
 
     return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`
   }
@@ -528,7 +528,7 @@ export default function CartDrawer({
               </label>
 
               <div className="checkout-payment">
-                <strong>Pagamento pelo PicPay</strong>
+                <strong>Pagamento pelo PagBank</strong>
 
                 <p>
                   O pagamento e a entrega serão combinados

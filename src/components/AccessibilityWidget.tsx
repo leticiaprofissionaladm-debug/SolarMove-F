@@ -168,16 +168,7 @@ export default function AccessibilityWidget({
     })
   }
 
-  const handleLangChange = (lang: SiteLang) => {
-    setSettings(prev => ({ ...prev, lang }))
-    onLanguageChange?.(lang)
-    const names: Record<SiteLang, string> = {
-      pt: 'Português',
-      en: 'Inglês',
-      es: 'Espanhol',
-    }
-    announce(`Idioma selecionado: ${names[lang]}`)
-  }
+ 
 
   const handleReset = () => {
     setSettings(DEFAULT_SETTINGS)
@@ -367,33 +358,7 @@ export default function AccessibilityWidget({
               </button>
             </div>
 
-            {/* Idioma */}
-            <div className="a11y-group">
-              <div className="a11y-group-head">
-                <span>Idioma</span>
-                <strong>{settings.lang.toUpperCase()}</strong>
-              </div>
-
-              <div className="a11y-lang-grid" role="group" aria-label="Selecionar idioma">
-                {(
-                  [
-                    { id: 'pt', label: 'PT' },
-                    { id: 'en', label: 'EN' },
-                    { id: 'es', label: 'ES' },
-                  ] as const
-                ).map(item => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`a11y-lang-btn ${settings.lang === item.id ? 'is-active' : ''}`}
-                    aria-pressed={settings.lang === item.id}
-                    onClick={() => handleLangChange(item.id)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+          
 
             {/* VLibras */}
             <button
