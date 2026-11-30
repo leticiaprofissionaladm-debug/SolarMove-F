@@ -1,10 +1,9 @@
-
 import { useState } from 'react'
 import React from 'react'
 import './Auth.css'
 
 type ForgotPasswordProps = {
-  onSubmitEmail?: (email: string) => void
+  onSubmitEmail?: (email: string) => Promise<void> | void
   onLogin?: () => void
   onBack?: () => void
 }
@@ -16,19 +15,30 @@ export default function ForgotPassword({
 }: ForgotPasswordProps) {
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setError('')
 
-    if (!email.trim()) {
+    const cleanEmail = email.trim()
+    if (!cleanEmail) {
       setError('Informe seu endereço de e-mail.')
       return
     }
 
-    onSubmitEmail?.(email.trim())
-    setSent(true)
+    try {
+      setLoading(true)
+      await onSubmitEmail?.(cleanEmail)
+      setSent(true)
+    } catch (err: any) {
+      setError(
+        err?.message || 'Não foi possível enviar o e-mail de recuperação.'
+      )
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -76,6 +86,7 @@ export default function ForgotPassword({
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   autoComplete="email"
+                  disabled={loading}
                   required
                 />
 
@@ -83,19 +94,22 @@ export default function ForgotPassword({
                   <p className="auth-error" role="alert">{error}</p>
                 )}
 
-                <button type="submit" className="auth-submit">
-                  Solicitar recuperação
+                <button
+                  type="submit"
+                  className="auth-submit"
+                  disabled={loading}
+                >
+                  {loading ? 'Enviando...' : 'Solicitar recuperação'}
                 </button>
               </form>
             </>
           ) : (
             <div className="auth-success" role="status">
               <div className="auth-success-icon">✓</div>
-              <h3>Solicitação registrada!</h3>
+              <h3>Solicitação enviada!</h3>
               <p>
-                A solicitação para <strong>{email}</strong> foi registrada.
-                Quando a recuperação estiver integrada ao sistema,
-                você receberá as instruções por e-mail.
+                Se o e-mail <strong>{email}</strong> estiver cadastrado,
+                você receberá as instruções para redefinir sua senha em instantes.
               </p>
               <button
                 type="button"

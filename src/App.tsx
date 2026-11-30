@@ -10,6 +10,7 @@ import Institutional from './components/Institutional'
 import Login from './components/auth/Login'
 import Register from './components/auth/Register'
 import ForgotPassword from './components/auth/ForgotPassword'
+import ResetPassword from './components/auth/ResetPassword'
 import AccessibilityWidget from './components/AccessibilityWidget'
 
 import {
@@ -31,12 +32,38 @@ const customerOrderStatusLabels: Record<OrderStatus, string> = {
   cancelado: 'Cancelado',
 }
 
+function getApiBaseUrl() {
+  const raw = (
+    import.meta.env.VITE_API_URL || 'https://solarmove-b.onrender.com'
+  ).replace(/\/+$/, '')
+
+  return raw.endsWith('/api') ? raw : `${raw}/api`
+}
+
+function getResetTokenFromUrl(): string {
+  const params = new URLSearchParams(window.location.search)
+  const tokenFromQuery = params.get('token')
+  if (tokenFromQuery) return tokenFromQuery
+
+  const hashParts = window.location.hash.split('?')
+  if (hashParts.length > 1) {
+    const hashParams = new URLSearchParams(hashParts[1])
+    return hashParams.get('token') || ''
+  }
+
+  return ''
+}
+
 function clearHashCleanly() {
   window.history.replaceState(
     null,
     '',
     window.location.pathname + window.location.search
   )
+}
+
+function clearResetUrlCleanly() {
+  window.history.replaceState(null, '', window.location.pathname)
 }
 
 function Shell() {
@@ -54,8 +81,17 @@ function Shell() {
   } = useStore()
 
   const [authPage, setAuthPage] = useState<
-    'login' | 'register' | 'forgot' | null
-  >(null)
+    'login' | 'register' | 'forgot' | 'reset' | null
+  >(() => {
+    const token = getResetTokenFromUrl()
+    return token || window.location.pathname === '/reset-password'
+      ? 'reset'
+      : null
+  })
+
+  const [resetToken, setResetToken] = useState<string>(() =>
+    getResetTokenFromUrl()
+  )
 
   const [registerRole, setRegisterRole] = useState<'CUSTOMER' | 'ADMIN'>(
     'CUSTOMER'
@@ -86,6 +122,15 @@ function Shell() {
   const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(
     'Olá! Vim pelo site da Solar Move.'
   )}`
+
+  useEffect(() => {
+    const token = getResetTokenFromUrl()
+    if (token || window.location.pathname === '/reset-password') {
+      setResetToken(token)
+      setAuthPage('reset')
+      setAdmin(false)
+    }
+  }, [])
 
   useEffect(() => {
     if (!currentCustomer) return
@@ -185,10 +230,61 @@ function Shell() {
     applyAuthResult(result)
   }
 
-  const handleForgotPassword = (_email: string) => {
-    alert(
-      'A recuperação de senha ainda precisa ser configurada no backend.'
-    )
+  const handleForgotPassword = async (email: string) => {
+    const apiBaseUrl = getApiBaseUrl()
+    const response = await fetch(`${apiBaseUrl}/auth/forgot-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email }),
+    })
+
+    const data = await response.json().catch(() => ({}))
+
+    if (!response.ok) {
+      const errorMessage = Array.isArray(data?.message)
+        ? data.message.join(', ')
+        : data?.message ||
+          'Não foi possível enviar o e-mail de recuperação.'
+      throw new Error(errorMessage)
+    }
+  }
+
+  const handleResetPassword = async (
+    token: string,
+    newPassword: string
+  ) => {
+    const apiBaseUrl = getApiBaseUrl()
+    const response = await fetch(`${apiBaseUrl}/auth/reset-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ token, newPassword }),
+    })
+
+    const data = await response.json().catch(() => ({}))
+
+    if (!response.ok) {
+      const errorMessage = Array.isArray(data?.message)
+        ? data.message.join(', ')
+        : data?.message ||
+          'Não foi possível redefinir a senha. O link pode ser inválido ou ter expirado.'
+      throw new Error(errorMessage)
+    }
+  }
+
+  const handleBackToLoginFromReset = () => {
+    clearResetUrlCleanly()
+    setResetToken('')
+    setAuthPage('login')
+  }
+
+  const handleBackToStoreFromReset = () => {
+    clearResetUrlCleanly()
+    setResetToken('')
+    setAuthPage(null)
   }
 
   const handleExitAdmin = () => {
@@ -249,6 +345,17 @@ function Shell() {
         onLogin={() => setAuthPage('login')}
         onBack={() => setAuthPage('login')}
         onSubmitEmail={handleForgotPassword}
+      />
+    )
+  }
+
+  if (authPage === 'reset') {
+    return (
+      <ResetPassword
+        token={resetToken}
+        onSubmitReset={handleResetPassword}
+        onLogin={handleBackToLoginFromReset}
+        onBack={handleBackToStoreFromReset}
       />
     )
   }
@@ -642,5 +749,179 @@ export default function App() {
 
       <AccessibilityWidget />
     </>
+  )
+}
+```[cite: 3]
+
+### 2. `src/components/auth/ResetPassword.tsx` (para concluir a troca da senha ao abrir o link do e-mail)
+
+```tsx
+import { useState } from 'react'
+import React from 'react'
+import './Auth.css'
+
+type ResetPasswordProps = {
+  token: string
+  onSubmitReset?: (token: string, newPassword: string) => Promise<void> | void
+  onLogin?: () => void
+  onBack?: () => void
+}
+
+export default function ResetPassword({
+  token,
+  onSubmitReset,
+  onLogin,
+  onBack,
+}: ResetPasswordProps) {
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [done, setDone] = useState(false)
+  const [error, setError] = useState('')
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setError('')
+
+    if (!token) {
+      setError('Token de recuperação ausente ou inválido.')
+      return
+    }
+
+    if (newPassword.length < 6) {
+      setError('A nova senha deve ter pelo menos 6 caracteres.')
+      return
+    }
+
+    if (newPassword !== confirmPassword) {
+      setError('As senhas não conferem.')
+      return
+    }
+
+    try {
+      setLoading(true)
+      await onSubmitReset?.(token, newPassword)
+      setDone(true)
+    } catch (err: any) {
+      setError(
+        err?.message || 'Não foi possível redefinir sua senha.'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <main className="auth-page">
+      <section className="auth-image">
+        <img src="/logo.jpg" alt="Solar Move" />
+
+        <div className="auth-image-content">
+          <span>SOLAR MOVE</span>
+          <h1>Nova senha,<br />novo ritmo.</h1>
+          <p>
+            Defina uma nova senha segura para acessar sua conta.
+          </p>
+        </div>
+      </section>
+
+      <section className="auth-content">
+        <div className="auth-form-container">
+          <button
+            type="button"
+            className="auth-back"
+            onClick={onBack}
+          >
+            ← Voltar para a loja
+          </button>
+
+          <span className="auth-eyebrow">REDEFINIR SENHA</span>
+          <h2>Crie sua nova senha</h2>
+
+          {!done ? (
+            <>
+              <p className="auth-description">
+                Digite a nova senha que você deseja usar na Solar Move.
+              </p>
+
+              <form onSubmit={handleSubmit} className="auth-form">
+                <label htmlFor="reset-password">Nova senha</label>
+                <div className="auth-password-field">
+                  <input
+                    id="reset-password"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Digite sua nova senha"
+                    value={newPassword}
+                    onChange={e => setNewPassword(e.target.value)}
+                    disabled={loading}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  >
+                    {showPassword ? 'Ocultar' : 'Mostrar'}
+                  </button>
+                </div>
+
+                <label htmlFor="reset-password-confirm">
+                  Confirmar nova senha
+                </label>
+                <input
+                  id="reset-password-confirm"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Repita a nova senha"
+                  value={confirmPassword}
+                  onChange={e => setConfirmPassword(e.target.value)}
+                  disabled={loading}
+                  required
+                />
+
+                {error && (
+                  <p className="auth-error" role="alert">{error}</p>
+                )}
+
+                <button
+                  type="submit"
+                  className="auth-submit"
+                  disabled={loading}
+                >
+                  {loading ? 'Salvando...' : 'Salvar nova senha'}
+                </button>
+              </form>
+            </>
+          ) : (
+            <div className="auth-success" role="status">
+              <div className="auth-success-icon">✓</div>
+              <h3>Senha redefinida!</h3>
+              <p>
+                Sua senha foi atualizada com sucesso. Agora você já pode
+                fazer login com a nova senha.
+              </p>
+              <button
+                type="button"
+                className="auth-submit"
+                onClick={onLogin}
+              >
+                Ir para o login
+              </button>
+            </div>
+          )}
+
+          <p className="auth-register" style={{ marginTop: 30 }}>
+            Lembrou sua senha?
+            <button type="button" onClick={onLogin}>
+              Fazer login
+            </button>
+          </p>
+
+          <p className="auth-terms">
+            Sua segurança é importante para nós.
+          </p>
+        </div>
+      </section>
+    </main>
   )
 }
