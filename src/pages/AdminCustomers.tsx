@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { apiRequest } from '../services/api' // ajuste o caminho se seu api.ts estiver em outra pasta
 import { brl } from '../store'
 import React from 'react'
@@ -24,6 +24,7 @@ export default function AdminCustomers() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selected, setSelected] = useState<Customer | null>(null)
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
     let active = true
@@ -55,6 +56,30 @@ export default function AdminCustomers() {
     }
   }, [])
 
+  const filteredCustomers = useMemo(() => {
+    const query = search.trim().toLowerCase()
+    const digitsOnly = search.replace(/\D/g, '')
+
+    if (!query) return customers
+
+    return customers.filter(customer => {
+      const name = (customer.name || '').toLowerCase()
+      const email = (customer.email || '').toLowerCase()
+      const phoneText = (customer.phone || '').toLowerCase()
+      const phoneDigits = (customer.phone || '').replace(/\D/g, '')
+
+      const matchesText =
+        name.includes(query) ||
+        email.includes(query) ||
+        phoneText.includes(query)
+
+      const matchesPhoneDigits =
+        digitsOnly.length > 0 && phoneDigits.includes(digitsOnly)
+
+      return matchesText || matchesPhoneDigits
+    })
+  }, [customers, search])
+
   if (loading) {
     return (
       <div className="admin-content-card">
@@ -78,10 +103,17 @@ export default function AdminCustomers() {
           <span className="solar-highlight">SOLAR MOVE</span>
           <h2>Clientes</h2>
           <p>
-            {customers.length}{' '}
-            {customers.length === 1
-              ? 'cliente cadastrada'
-              : 'clientes cadastradas'}
+            {search.trim()
+              ? `${filteredCustomers.length} de ${customers.length} ${
+                  customers.length === 1
+                    ? 'cliente cadastrada'
+                    : 'clientes cadastradas'
+                }`
+              : `${customers.length} ${
+                  customers.length === 1
+                    ? 'cliente cadastrada'
+                    : 'clientes cadastradas'
+                }`}
           </p>
         </div>
       </div>
@@ -94,59 +126,95 @@ export default function AdminCustomers() {
         </div>
       ) : (
         <div className="admin-content-card">
-          <div className="admin-table-wrap">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Cliente</th>
-                  <th>Telefone</th>
-                  <th>Cadastro</th>
-                  <th>Pedidos</th>
-                  <th>Total gasto</th>
-                  <th>Histórico</th>
-                </tr>
-              </thead>
-              <tbody>
-                {customers.map(customer => {
-                  const ordersList = customer.orders ?? []
-                  const totalSpent = ordersList.reduce(
-                    (sum, order) => sum + Number(order.total || 0),
-                    0
-                  )
+          <div
+            style={{
+              display: 'flex',
+              gap: 10,
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              marginBottom: 16,
+            }}
+          >
+            <input
+              type="search"
+              style={{ flex: '1 1 260px', maxWidth: 420 }}
+              placeholder="Buscar por nome, e-mail ou telefone..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
 
-                  return (
-                    <tr key={customer.id}>
-                      <td>
-                        <div>
-                          <strong>{customer.name}</strong>
-                        </div>
-                        <small>{customer.email}</small>
-                      </td>
-                      <td>{customer.phone || '—'}</td>
-                      <td>
-                        {customer.createdAt
-                          ? new Date(customer.createdAt).toLocaleDateString('pt-BR')
-                          : '—'}
-                      </td>
-                      <td>{ordersList.length}</td>
-                      <td>
-                        <strong>{brl(totalSpent)}</strong>
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="ghost"
-                          onClick={() => setSelected(customer)}
-                        >
-                          Ver pedidos
-                        </button>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+            {search && (
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => setSearch('')}
+              >
+                Limpar filtro
+              </button>
+            )}
           </div>
+
+          {filteredCustomers.length === 0 ? (
+            <div className="admin-empty-state">
+              Nenhuma cliente encontrada para &ldquo;{search}&rdquo;.
+            </div>
+          ) : (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Cliente</th>
+                    <th>Telefone</th>
+                    <th>Cadastro</th>
+                    <th>Pedidos</th>
+                    <th>Total gasto</th>
+                    <th>Histórico</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredCustomers.map(customer => {
+                    const ordersList = customer.orders ?? []
+                    const totalSpent = ordersList.reduce(
+                      (sum, order) => sum + Number(order.total || 0),
+                      0
+                    )
+
+                    return (
+                      <tr key={customer.id}>
+                        <td>
+                          <div>
+                            <strong>{customer.name}</strong>
+                          </div>
+                          <small>{customer.email}</small>
+                        </td>
+                        <td>{customer.phone || '—'}</td>
+                        <td>
+                          {customer.createdAt
+                            ? new Date(customer.createdAt).toLocaleDateString(
+                                'pt-BR'
+                              )
+                            : '—'}
+                        </td>
+                        <td>{ordersList.length}</td>
+                        <td>
+                          <strong>{brl(totalSpent)}</strong>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="ghost"
+                            onClick={() => setSelected(customer)}
+                          >
+                            Ver pedidos
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
