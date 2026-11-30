@@ -7,6 +7,14 @@ import { getCategories } from '../services/categories'
 import type { Category } from '../services/categories'
 import { adminLogin } from '../services/auth'
 import { uploadProductImage } from '../services/products'
+import {
+  createFinancialEntry,
+  deleteFinancialEntry,
+  getFinancialEntries,
+  type FinanceCategory,
+  type FinanceType,
+  type FinancialEntry,
+} from '../services/finance'
 import '../Catalog.css'
 import './Admin.css'
 
@@ -49,6 +57,16 @@ const statusLabels: Record<OrderStatus, string> = {
   entregue: 'Entregue',
   cancelado: 'Cancelado',
 }
+
+const financeCategoryLabels: Record<FinanceCategory, string> = {
+  venda: 'Venda avulsa',
+  mercadoria: 'Compra de mercadorias',
+  embalagem: 'Embalagens',
+  frete: 'Fretes',
+  outros: 'Outras despesas',
+}
+
+const todayISO = () => new Date().toISOString().slice(0, 10)
 
 function getProductStockTotal(product: Product): number {
   return Object.values(product.stock ?? {}).reduce(
@@ -115,6 +133,35 @@ export default function Admin({ onBackToStore }: AdminProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('visao-geral')
   const [uploading, setUploading] = useState(false)
 
+  // FINANCEIRO (MYSQL VIA API)
+  const [financeEntries, setFinanceEntries] = useState<FinancialEntry[]>([])
+  const [financeLoading, setFinanceLoading] = useState(false)
+  const [financeSubmitting, setFinanceSubmitting] = useState(false)
+  const [financeError, setFinanceError] = useState('')
+  const [entryType, setEntryType] = useState<FinanceType>('saida')
+  const [entryCategory, setEntryCategory] = useState<FinanceCategory>('mercadoria')
+  const [entryDescription, setEntryDescription] = useState('')
+  const [entryAmount, setEntryAmount] = useState('')
+  const [entryDate, setEntryDate] = useState(todayISO)
+  const [financeFilter, setFinanceFilter] = useState<'todos' | FinanceType>('todos')
+
+  const loadFinanceEntries = async () => {
+    setFinanceLoading(true)
+    setFinanceError('')
+    try {
+      const data = await getFinancialEntries()
+      setFinanceEntries(data)
+    } catch (error) {
+      setFinanceError(
+        error instanceof Error
+          ? error.message
+          : 'Erro ao carregar movimentações financeiras.'
+      )
+    } finally {
+      setFinanceLoading(false)
+    }
+  }
+
   // CARREGAR PEDIDOS DO BACKEND
   useEffect(() => {
     const hasAdminToken = Boolean(sessionStorage.getItem('sm-admin-token'))
@@ -129,6 +176,10 @@ export default function Admin({ onBackToStore }: AdminProps) {
       loadAllOrders().catch(error => {
         console.error('Erro ao carregar pedidos:', error)
       })
+    }
+
+    if (activeTab === 'financeiro') {
+      loadFinanceEntries()
     }
   }, [ok, isAdminAuthenticated, activeTab])
 
@@ -185,6 +236,30 @@ export default function Admin({ onBackToStore }: AdminProps) {
       ),
     [paidOrders]
   )
+
+  const manualIncome = useMemo(
+    () =>
+      financeEntries
+        .filter(item => item.type === 'entrada')
+        .reduce((sum, item) => sum + item.amount, 0),
+    [financeEntries]
+  )
+
+  const manualExpenses = useMemo(
+    () =>
+      financeEntries
+        .filter(item => item.type === 'saida')
+        .reduce((sum, item) => sum + item.amount, 0),
+    [financeEntries]
+  )
+
+  const totalFinanceIncome = confirmedRevenue + manualIncome
+  const netFinanceBalance = totalFinanceIncome - manualExpenses
+
+  const filteredFinanceEntries = useMemo(() => {
+    if (financeFilter === 'todos') return financeEntries
+    return financeEntries.filter(item => item.type === financeFilter)
+  }, [financeEntries, financeFilter])
 
   const averageTicket = useMemo(
     () =>
@@ -297,6 +372,63 @@ export default function Admin({ onBackToStore }: AdminProps) {
         error instanceof Error
           ? error.message
           : 'Não foi possível realizar o login.'
+      )
+    }
+  }
+
+  const handleCreateFinanceEntry = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    const parsedAmount = Number(entryAmount.replace(',', '.'))
+
+    if (!entryDescription.trim()) {
+      alert('Informe a descrição da movimentação.')
+      return
+    }
+
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      alert('Informe um valor válido maior que zero.')
+      return
+    }
+
+    setFinanceSubmitting(true)
+    try {
+      const created = await createFinancialEntry({
+        type: entryType,
+        category: entryCategory,
+        description: entryDescription.trim(),
+        amount: parsedAmount,
+        date: entryDate || todayISO(),
+      })
+
+      setFinanceEntries(prev => [created, ...prev])
+      setEntryDescription('')
+      setEntryAmount('')
+      setEntryDate(todayISO())
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível registrar a movimentação.'
+      )
+    } finally {
+      setFinanceSubmitting(false)
+    }
+  }
+
+  const handleDeleteFinanceEntry = async (entry: FinancialEntry) => {
+    if (!confirm(`Excluir "${entry.description}" (${brl(entry.amount)})?`)) {
+      return
+    }
+
+    try {
+      await deleteFinancialEntry(entry.id)
+      setFinanceEntries(prev => prev.filter(item => item.id !== entry.id))
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível excluir a movimentação.'
       )
     }
   }
@@ -1024,8 +1156,8 @@ export default function Admin({ onBackToStore }: AdminProps) {
             </>
           )}
 
-          {/* FINANCEIRO */}
-          {activeTab === 'financeiro' && (
+        {/* FINANCEIRO */}
+        {activeTab === 'financeiro' && (
             <>
               <div className="admin-page-heading">
                 <div>
@@ -1044,43 +1176,263 @@ export default function Admin({ onBackToStore }: AdminProps) {
 
               <div className="admin-metric-grid">
                 <article className="admin-metric-card">
-                  <span>Entradas confirmadas</span>
+                  <span>Entradas totais</span>
                   <strong className="admin-finance-positive">
-                    {brl(confirmedRevenue)}
+                    {brl(totalFinanceIncome)}
                   </strong>
                   <small>
-                    Pedidos com pagamento confirmado
+                    Pedidos: {brl(confirmedRevenue)} · Lançamentos: {brl(manualIncome)}
                   </small>
                 </article>
 
                 <article className="admin-metric-card">
                   <span>Saídas registradas</span>
-                  <strong>{brl(0)}</strong>
+                  <strong className="admin-finance-negative">
+                    {brl(manualExpenses)}
+                  </strong>
                   <small>
-                    Controle de despesas na próxima etapa
+                    Mercadorias, embalagens, fretes e despesas
                   </small>
                 </article>
 
                 <article className="admin-metric-card">
-                  <span>Saldo antes das despesas</span>
-                  <strong>{brl(confirmedRevenue)}</strong>
+                  <span>Saldo líquido</span>
+                  <strong
+                    className={
+                      netFinanceBalance >= 0
+                        ? 'admin-finance-positive'
+                        : 'admin-finance-negative'
+                    }
+                  >
+                    {brl(netFinanceBalance)}
+                  </strong>
                   <small>
-                    Não representa o lucro líquido
+                    Entradas confirmadas + manuais menos saídas
                   </small>
                 </article>
               </div>
 
               <div className="admin-content-card">
-                <h3>Movimentações financeiras</h3>
+                <h3>Nova movimentação</h3>
+                <p>
+                  Registre vendas manuais, compras de mercadorias, embalagens, fretes e outras despesas.
+                </p>
 
-                <div className="admin-empty-state">
-                  Ainda não existem lançamentos financeiros
-                  manuais.
-                  <br />
-                  Na próxima etapa vamos permitir registrar
-                  vendas, compras de mercadorias, embalagens,
-                  fretes e outras despesas.
+                <form
+                  onSubmit={handleCreateFinanceEntry}
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+                    gap: 16,
+                    alignItems: 'end',
+                    marginTop: 16,
+                  }}
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <label style={{ whiteSpace: 'nowrap', fontSize: 12, fontWeight: 600 }}>
+                      Tipo
+                    </label>
+                    <select
+                      value={entryType}
+                      onChange={e =>
+                        setEntryType(e.target.value as FinanceType)
+                      }
+                    >
+                      <option value="saida">Saída (Despesa)</option>
+                      <option value="entrada">Entrada (Receita)</option>
+                    </select>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <label style={{ whiteSpace: 'nowrap', fontSize: 12, fontWeight: 600 }}>
+                      Categoria
+                    </label>
+                    <select
+                      value={entryCategory}
+                      onChange={e =>
+                        setEntryCategory(
+                          e.target.value as FinanceCategory
+                        )
+                      }
+                    >
+                      {Object.entries(financeCategoryLabels).map(
+                        ([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <label style={{ whiteSpace: 'nowrap', fontSize: 12, fontWeight: 600 }}>
+                      Descrição
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ex.: Sacolas, frete..."
+                      value={entryDescription}
+                      onChange={e =>
+                        setEntryDescription(e.target.value)
+                      }
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <label style={{ whiteSpace: 'nowrap', fontSize: 12, fontWeight: 600 }}>
+                      Valor (R$)
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="Ex.: 85,00"
+                      value={entryAmount}
+                      onChange={e => setEntryAmount(e.target.value)}
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <label style={{ whiteSpace: 'nowrap', fontSize: 12, fontWeight: 600 }}>
+                      Data
+                    </label>
+                    <input
+                      type="date"
+                      value={entryDate}
+                      onChange={e => setEntryDate(e.target.value)}
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+                    <button
+                      type="submit"
+                      disabled={financeSubmitting}
+                      className="solar-button"
+                      style={{ width: '100%', minHeight: 42 }}
+                    >
+                      {financeSubmitting
+                        ? 'Salvando...'
+                        : '+ Registrar movimentação'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <div className="admin-content-card">
+                <div
+                  className="admin-section-heading"
+                  style={{ gap: 12, flexWrap: 'wrap' }}
+                >
+                  <h3>
+                    Movimentações financeiras ({filteredFinanceEntries.length})
+                  </h3>
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      gap: 8,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    {(['todos', 'entrada', 'saida'] as const).map(
+                      filter => (
+                        <button
+                          key={filter}
+                          type="button"
+                          className={
+                            financeFilter === filter
+                              ? 'solar-button'
+                              : 'ghost'
+                          }
+                          style={{ padding: '6px 14px', fontSize: 13 }}
+                          onClick={() => setFinanceFilter(filter)}
+                        >
+                          {filter === 'todos'
+                            ? 'Todas'
+                            : filter === 'entrada'
+                              ? 'Entradas'
+                              : 'Saídas'}
+                        </button>
+                      )
+                    )}
+                  </div>
                 </div>
+
+                {financeLoading ? (
+                  <div className="admin-empty-state">
+                    Carregando movimentações do banco de dados...
+                  </div>
+                ) : financeError ? (
+                  <div className="admin-empty-state admin-finance-negative">
+                    {financeError}
+                  </div>
+                ) : filteredFinanceEntries.length === 0 ? (
+                  <div className="admin-empty-state">
+                    Nenhuma movimentação financeira registrada até o momento.
+                  </div>
+                ) : (
+                  <div className="admin-table-wrap">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Data</th>
+                          <th>Tipo</th>
+                          <th>Categoria</th>
+                          <th>Descrição</th>
+                          <th>Valor</th>
+                          <th>Ação</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredFinanceEntries.map(entry => {
+                          const isIncome = entry.type === 'entrada'
+                          const formattedDate = new Date(
+                            `${entry.date}T12:00:00`
+                          ).toLocaleDateString('pt-BR')
+
+                          return (
+                            <tr key={entry.id}>
+                              <td>{formattedDate}</td>
+                              <td>
+                                <span className="admin-status-badge">
+                                  {isIncome ? 'Entrada' : 'Saída'}
+                                </span>
+                              </td>
+                              <td>
+                                {financeCategoryLabels[entry.category]}
+                              </td>
+                              <td>
+                                <strong>{entry.description}</strong>
+                              </td>
+                              <td>
+                                <strong
+                                  className={
+                                    isIncome
+                                      ? 'admin-finance-positive'
+                                      : 'admin-finance-negative'
+                                  }
+                                >
+                                  {isIncome ? '+' : '-'} {brl(entry.amount)}
+                                </strong>
+                              </td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className="link"
+                                  onClick={() =>
+                                    handleDeleteFinanceEntry(entry)
+                                  }
+                                >
+                                  Excluir
+                                </button>
+                              </td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
 
               <div className="admin-content-card">
@@ -1094,9 +1446,9 @@ export default function Admin({ onBackToStore }: AdminProps) {
                 </p>
 
                 <p style={{ marginBottom: 0 }}>
-                  O lucro real só poderá ser calculado depois
-                  de registrar os custos dos produtos e as
-                  demais despesas da loja.
+                  O saldo líquido considera as entradas
+                  confirmadas somadas às entradas manuais menos
+                  as saídas registradas.
                 </p>
               </div>
             </>
