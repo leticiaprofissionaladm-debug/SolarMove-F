@@ -1,7 +1,7 @@
-
 import { useState } from 'react'
 import React from 'react'
 import { useStore, brl, avg, WHATSAPP, stockKey } from '../store'
+import { uploadReviewImage } from '../services/products'
 import type { Product } from '../store'
 import '../Catalog.css'
 
@@ -76,10 +76,12 @@ function Modal({
   const {
     addToCart,
     addReview,
+    removeReview,
     favs,
     toggleFav,
     orders,
     currentCustomer,
+    isAdminAuthenticated,
   } = useStore()
 
   // Proteção para campos que podem vir null da API
@@ -98,12 +100,27 @@ function Modal({
     name: currentCustomer?.name ?? '',
     rating: 5,
     text: '',
+    imageUrl: '',
   })
+  const [uploadingPhoto, setUploadingPhoto] = useState(false)
+  const [submittingReview, setSubmittingReview] = useState(false)
 
   const fav = favs.includes(p.id)
 
+  const alreadyReviewed = Boolean(
+    currentCustomer &&
+      reviews.some(
+        r =>
+          (r.userId && r.userId === currentCustomer.id) ||
+          (!r.userId &&
+            r.name.trim().toLowerCase() ===
+              currentCustomer.name.trim().toLowerCase())
+      )
+  )
+
   const canReview = Boolean(
     currentCustomer &&
+      !alreadyReviewed &&
       orders.some(
         order =>
           order.status === 'entregue' &&
@@ -145,10 +162,34 @@ function Modal({
     )
   }
 
-  const send = () => {
+  const handlePhotoChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    try {
+      setUploadingPhoto(true)
+      const url = await uploadReviewImage(file)
+      setRv(prev => ({ ...prev, imageUrl: url }))
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível enviar a foto.'
+      )
+    } finally {
+      setUploadingPhoto(false)
+      e.target.value = ''
+    }
+  }
+
+  const send = async () => {
     if (!canReview) {
       alert(
-        'Os comentários ficam disponíveis apenas após o recebimento do pedido.'
+        alreadyReviewed
+          ? 'Você já avaliou este produto.'
+          : 'Os comentários ficam disponíveis apenas após o recebimento do pedido.'
       )
       return
     }
@@ -160,20 +201,43 @@ function Modal({
       return
     }
 
-    addReview(p.id, {
-      name: authorName,
-      rating: rv.rating,
-      text: rv.text.trim(),
-      date: new Date().toLocaleDateString('pt-BR'),
-    })
+    if (uploadingPhoto) {
+      alert('Aguarde o envio da foto terminar.')
+      return
+    }
 
-    setRv({
-      name: currentCustomer?.name ?? '',
-      rating: 5,
-      text: '',
-    })
+    try {
+      setSubmittingReview(true)
+      const ok = await addReview(p.id, {
+        name: authorName,
+        rating: rv.rating,
+        text: rv.text.trim(),
+        ...(rv.imageUrl ? { imageUrl: rv.imageUrl } : {}),
+        date: new Date().toLocaleDateString('pt-BR'),
+      })
 
-    alert('Comentário publicado!')
+      if (ok) {
+        setRv({
+          name: currentCustomer?.name ?? '',
+          rating: 5,
+          text: '',
+          imageUrl: '',
+        })
+        alert('Comentário publicado!')
+      }
+    } finally {
+      setSubmittingReview(false)
+    }
+  }
+
+  const handleDeleteReview = async (reviewId?: string) => {
+    if (!reviewId) return
+    if (!confirm('Deseja excluir este comentário?')) return
+
+    const ok = await removeReview(p.id, reviewId)
+    if (ok) {
+      alert('Comentário excluído!')
+    }
   }
 
   const chooseColor = (name: string) => {
@@ -445,12 +509,67 @@ function Modal({
                 }
               />
 
+              <label
+                style={{
+                  fontSize: 12,
+                  color: '#2e3514',
+                  fontWeight: 600,
+                  display: 'grid',
+                  gap: 6,
+                }}
+              >
+                <span>Foto da roupa entregue (opcional)</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoChange}
+                  disabled={uploadingPhoto || submittingReview}
+                />
+              </label>
+
+              {uploadingPhoto && (
+                <small style={{ color: '#77786c' }}>
+                  Enviando foto...
+                </small>
+              )}
+
+              {rv.imageUrl && !uploadingPhoto && (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    marginTop: 4,
+                  }}
+                >
+                  <img
+                    src={rv.imageUrl}
+                    alt="Prévia da foto da avaliação"
+                    style={{
+                      width: 64,
+                      height: 64,
+                      objectFit: 'cover',
+                      borderRadius: 6,
+                      border: '1px solid #d7d2c4',
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={() => setRv(prev => ({ ...prev, imageUrl: '' }))}
+                  >
+                    Remover foto
+                  </button>
+                </div>
+              )}
+
               <button
                 type="button"
                 className="ghost"
                 onClick={send}
+                disabled={uploadingPhoto || submittingReview}
               >
-                Publicar comentário
+                {submittingReview ? 'Publicando...' : 'Publicar comentário'}
               </button>
             </div>
           ) : (
@@ -464,19 +583,55 @@ function Modal({
                 border: '1px solid #e9e7df',
               }}
             >
-              Avaliações liberadas apenas para clientes que já receberam o
-              pedido em casa.
+              {alreadyReviewed
+                ? 'Você já enviou sua avaliação para este produto.'
+                : 'Avaliações liberadas apenas para clientes que já receberam o pedido em casa.'}
             </p>
           )}
 
-          {reviews.map((r, i) => (
-            <div className="rv" key={i}>
-              <Stars value={r.rating} />
-              <b>{r.name}</b>
-              <small>{r.date}</small>
-              <p>{r.text}</p>
-            </div>
-          ))}
+          {reviews.map((r, i) => {
+            const canDeleteReview = Boolean(
+              r.id &&
+                (isAdminAuthenticated ||
+                  (currentCustomer && r.userId === currentCustomer.id))
+            )
+
+            return (
+              <div className="rv" key={r.id ?? i}>
+                <Stars value={r.rating} />
+                <b>{r.name}</b>
+                <small>{r.date}</small>
+                <p>{r.text}</p>
+
+                {r.imageUrl && (
+                  <img
+                    src={r.imageUrl}
+                    alt={`Foto enviada por ${r.name}`}
+                    style={{
+                      width: 110,
+                      height: 110,
+                      objectFit: 'cover',
+                      borderRadius: 6,
+                      marginTop: 6,
+                      border: '1px solid #e6e2d6',
+                      display: 'block',
+                    }}
+                  />
+                )}
+
+                {canDeleteReview && (
+                  <button
+                    type="button"
+                    className="ghost"
+                    style={{ marginTop: 8, fontSize: 12 }}
+                    onClick={() => handleDeleteReview(r.id)}
+                  >
+                    Excluir comentário
+                  </button>
+                )}
+              </div>
+            )
+          })}
         </div>
       </div>
     </div>

@@ -25,6 +25,7 @@ export type CreateProductReviewPayload = {
   name: string
   rating: number
   text: string
+  imageUrl?: string
   date?: string
 }
 
@@ -54,6 +55,35 @@ export async function uploadProductImage(
   if (!response.ok) {
     throw new Error(
       data?.message || 'Não foi possível enviar a imagem.',
+    )
+  }
+
+  return (data as UploadResponse).url
+}
+
+export async function uploadReviewImage(
+  file: File,
+): Promise<string> {
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const token =
+    sessionStorage.getItem('sm-customer-token') ||
+    sessionStorage.getItem('sm-admin-token')
+
+  const response = await fetch(`${API_URL}/products/reviews/upload`, {
+    method: 'POST',
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: formData,
+  })
+
+  const data = await response.json().catch(() => null)
+
+  if (!response.ok) {
+    throw new Error(
+      data?.message || 'Não foi possível enviar a foto do comentário.',
     )
   }
 
@@ -94,5 +124,14 @@ export async function createProductReview(
   return apiRequest(`/products/${productId}/reviews`, {
     method: 'POST',
     body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteProductReview(
+  productId: string,
+  reviewId: string,
+) {
+  return apiRequest(`/products/${productId}/reviews/${reviewId}`, {
+    method: 'DELETE',
   })
 }

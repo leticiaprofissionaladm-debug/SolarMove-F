@@ -21,6 +21,7 @@ import {
   updateProduct,
   deleteProduct,
   createProductReview,
+  deleteProductReview,
 } from './services/products'
 
 import type { ProductPayload } from './services/products'
@@ -52,9 +53,11 @@ export type Color = {
 
 export type Review = {
   id?: string
+  userId?: string | null
   name: string
   rating: number
   text: string
+  imageUrl?: string
   date: string
 }
 
@@ -270,6 +273,7 @@ type Ctx = {
   saveProduct: (p: Product, categoryId: string) => Promise<boolean>
   removeProduct: (id: string) => Promise<boolean>
   addReview: (id: string, r: Review) => Promise<boolean>
+  removeReview: (productId: string, reviewId: string) => Promise<boolean>
 
   cart: CartItem[]
   addToCart: (i: CartItem) => void
@@ -619,6 +623,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           name: r.name,
           rating: r.rating,
           text: r.text,
+          ...(r.imageUrl ? { imageUrl: r.imageUrl } : {}),
           date: r.date,
         })
         await refreshProducts()
@@ -629,6 +634,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           error instanceof Error
             ? error.message
             : 'Não foi possível publicar o comentário.'
+        )
+        return false
+      }
+    },
+
+    // ===== EXCLUIR AVALIAÇÃO NO BACKEND (MYSQL) =====
+    removeReview: async (productId, reviewId) => {
+      try {
+        await deleteProductReview(productId, reviewId)
+        await refreshProducts()
+        return true
+      } catch (error) {
+        console.error('Erro ao excluir comentário:', error)
+        alert(
+          error instanceof Error
+            ? error.message
+            : 'Não foi possível excluir o comentário.'
         )
         return false
       }

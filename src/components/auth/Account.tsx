@@ -1,16 +1,13 @@
-import React from 'react'
-import type { Order, OrderStatus } from '../../store'
-import { brl } from '../../store'
+import React, { useState } from 'react'
+import { useStore, brl, type OrderStatus } from '../../store'
 import './Auth.css'
 
 type AccountProps = {
   name: string
   email: string
   phone: string
-  orders: Order[]
   onLogout?: () => void
   onBack?: () => void
-  onReviewProduct?: (productId: string) => void
 }
 
 const statusLabels: Record<OrderStatus, string> = {
@@ -30,15 +27,82 @@ const trackingSteps: { key: OrderStatus; label: string }[] = [
   { key: 'entregue', label: 'Entregue' },
 ]
 
+function cleanColorName(color: string): string {
+  return color.split(/[;:#]/)[0].trim()
+}
+
 export default function Account({
   name,
   email,
   phone,
-  orders,
   onLogout,
   onBack,
-  onReviewProduct,
 }: AccountProps) {
+  const { orders, removeOrder, addReview } = useStore()
+
+  const [commentingKey, setCommentingKey] = useState<string | null>(null)
+  const [rating, setRating] = useState<number>(5)
+  const [commentText, setCommentText] = useState<string>('')
+  const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null)
+  const [statusFeedback, setStatusFeedback] = useState<string | null>(null)
+
+  const handleToggleComment = (itemKey: string) => {
+    setStatusFeedback(null)
+    if (commentingKey === itemKey) {
+      setCommentingKey(null)
+      setCommentText('')
+      setRating(5)
+      return
+    }
+    setCommentingKey(itemKey)
+    setCommentText('')
+    setRating(5)
+  }
+
+  const handleReviewSubmit = (
+    event: React.FormEvent<HTMLFormElement>,
+    productId: string,
+    itemKey: string,
+  ) => {
+    event.preventDefault()
+    const trimmed = commentText.trim()
+    if (!trimmed) return
+
+    addReview(productId, {
+      name: name || 'Cliente',
+      rating,
+      text: trimmed,
+      date: new Date().toLocaleDateString('pt-BR'),
+    })
+
+    setCommentText('')
+    setRating(5)
+    setCommentingKey(null)
+    setStatusFeedback('Comentário salvo no produto!')
+  }
+
+  const handleDeleteOrder = async (orderId: string, orderCode?: string) => {
+    const label = orderCode || orderId
+    const confirmed = window.confirm(
+      `Deseja realmente excluir o pedido ${label}?`,
+    )
+    if (!confirmed) return
+
+    setStatusFeedback(null)
+    setDeletingOrderId(orderId)
+
+    const ok = await removeOrder(orderId)
+
+    setDeletingOrderId(null)
+
+    if (ok) {
+      if (commentingKey?.startsWith(`${orderId}-`)) {
+        setCommentingKey(null)
+      }
+      setStatusFeedback(`Pedido ${label} excluído.`)
+    }
+  }
+
   return (
     <main className="account-page">
       <header className="account-header">
@@ -114,6 +178,24 @@ export default function Account({
             </span>
           </div>
 
+          {statusFeedback && (
+            <p
+              role="status"
+              style={{
+                margin: '0 0 12px',
+                padding: '10px 12px',
+                borderRadius: 8,
+                background: '#faf7f5',
+                border: '1px solid #dfd3c8',
+                color: '#3b5e4d',
+                fontSize: 12.5,
+                fontWeight: 600,
+              }}
+            >
+              {statusFeedback}
+            </p>
+          )}
+
           {orders.length === 0 ? (
             <div className="account-empty">
               <span>♡</span>
@@ -135,11 +217,13 @@ export default function Account({
                 const activeStepIndex = trackingSteps.findIndex(
                   s => s.key === order.status
                 )
+                const isDelivered = order.status === 'entregue'
+                const isDeleting = deletingOrderId === order.id
 
                 return (
                   <article className="account-order" key={order.id}>
                     <div className="account-order-top">
-                      <strong>{order.id}</strong>
+                      <strong>{order.code || order.id}</strong>
                       <span className={`order-status status-${order.status}`}>
                         {statusLabels[order.status] ?? order.status}
                       </span>
@@ -185,47 +269,164 @@ export default function Account({
                       </div>
                     )}
 
-                    {/* ITENS DO PEDIDO + AVALIAÇÃO QUANDO ENTREGUE */}
+                    {/* ITENS DO PEDIDO + COMENTÁRIO QUANDO ENTREGUE */}
                     <div
                       style={{
                         display: 'grid',
-                        gap: 8,
+                        gap: 10,
                         marginBottom: 12,
                       }}
                     >
-                      {order.items.map((item, idx) => (
-                        <div
-                          key={`${item.productId}-${item.color}-${item.size}-${idx}`}
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: 10,
-                            fontSize: 12,
-                          }}
-                        >
-                          <span>
-                            {item.qty}x {item.productName} ({item.color},{' '}
-                            {item.size})
-                          </span>
+                      {order.items.map((item, idx) => {
+                        const itemKey = `${order.id}-${item.productId}-${idx}`
+                        const isCommenting = commentingKey === itemKey
+                        const cleanColor = cleanColorName(item.color)
 
-                          {order.status === 'entregue' && (
-                            <button
-                              type="button"
-                              className="auth-text-button"
-                              onClick={() => {
-                                if (onReviewProduct) {
-                                  onReviewProduct(item.productId)
-                                } else {
-                                  window.location.hash = '#colecao'
-                                }
+                        return (
+                          <div
+                            key={itemKey}
+                            style={{
+                              display: 'grid',
+                              gap: 6,
+                            }}
+                          >
+                            <div
+                              style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                gap: 10,
+                                fontSize: 12,
                               }}
                             >
-                              Avaliar peça
-                            </button>
-                          )}
-                        </div>
-                      ))}
+                              <span>
+                                {item.qty}x {item.productName}
+                                {(cleanColor || item.size) && (
+                                  <>
+                                    {' ('}
+                                    {[cleanColor, item.size]
+                                      .filter(Boolean)
+                                      .join(', ')}
+                                    {')'}
+                                  </>
+                                )}
+                              </span>
+
+                              {isDelivered && (
+                                <button
+                                  type="button"
+                                  className="auth-text-button"
+                                  onClick={() => handleToggleComment(itemKey)}
+                                >
+                                  {isCommenting ? 'Fechar' : 'Comentar'}
+                                </button>
+                              )}
+                            </div>
+
+                            {isDelivered && isCommenting && (
+                              <form
+                                onSubmit={e =>
+                                  handleReviewSubmit(e, item.productId, itemKey)
+                                }
+                                style={{
+                                  padding: 10,
+                                  borderRadius: 8,
+                                  background: '#faf7f5',
+                                  border: '1px solid #dfd3c8',
+                                  display: 'grid',
+                                  gap: 8,
+                                }}
+                              >
+                                <label
+                                  style={{
+                                    display: 'grid',
+                                    gap: 4,
+                                    fontSize: 11.5,
+                                    fontWeight: 600,
+                                    color: '#3b5e4d',
+                                  }}
+                                >
+                                  Nota
+                                  <select
+                                    value={rating}
+                                    onChange={e =>
+                                      setRating(Number(e.target.value))
+                                    }
+                                    style={{
+                                      padding: '6px 8px',
+                                      borderRadius: 6,
+                                      border: '1px solid #c8b8ab',
+                                      background: '#ffffff',
+                                      color: '#2b211e',
+                                    }}
+                                  >
+                                    <option value={5}>5 estrelas</option>
+                                    <option value={4}>4 estrelas</option>
+                                    <option value={3}>3 estrelas</option>
+                                    <option value={2}>2 estrelas</option>
+                                    <option value={1}>1 estrela</option>
+                                  </select>
+                                </label>
+
+                                <label
+                                  style={{
+                                    display: 'grid',
+                                    gap: 4,
+                                    fontSize: 11.5,
+                                    fontWeight: 600,
+                                    color: '#3b5e4d',
+                                  }}
+                                >
+                                  Comentário
+                                  <textarea
+                                    rows={2}
+                                    value={commentText}
+                                    onChange={e =>
+                                      setCommentText(e.target.value)
+                                    }
+                                    placeholder="Escreva seu comentário sobre a peça..."
+                                    required
+                                    style={{
+                                      padding: '6px 8px',
+                                      borderRadius: 6,
+                                      border: '1px solid #c8b8ab',
+                                      background: '#ffffff',
+                                      color: '#2b211e',
+                                      resize: 'vertical',
+                                    }}
+                                  />
+                                </label>
+
+                                <div style={{ display: 'flex', gap: 8 }}>
+                                  <button
+                                    type="submit"
+                                    style={{
+                                      padding: '6px 12px',
+                                      borderRadius: 6,
+                                      border: 'none',
+                                      background: '#c86d51',
+                                      color: '#ffffff',
+                                      fontSize: 11.5,
+                                      fontWeight: 600,
+                                      cursor: 'pointer',
+                                    }}
+                                  >
+                                    Enviar comentário
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    className="auth-text-button"
+                                    onClick={() => handleToggleComment(itemKey)}
+                                  >
+                                    Cancelar
+                                  </button>
+                                </div>
+                              </form>
+                            )}
+                          </div>
+                        )
+                      })}
                     </div>
 
                     <div className="account-order-bottom">
@@ -234,6 +435,26 @@ export default function Account({
                         {' '}item(ns)
                       </span>
                       <strong>{brl(order.total)}</strong>
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'flex-end',
+                        marginTop: 10,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        className="auth-text-button"
+                        disabled={isDeleting}
+                        onClick={() =>
+                          handleDeleteOrder(order.id, order.code)
+                        }
+                        style={{ color: '#c86d51', fontWeight: 600 }}
+                      >
+                        {isDeleting ? 'Excluindo...' : 'Excluir pedido'}
+                      </button>
                     </div>
                   </article>
                 )
