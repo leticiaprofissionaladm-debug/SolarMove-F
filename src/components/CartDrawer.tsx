@@ -3,6 +3,8 @@ import { useStore, brl, WHATSAPP } from '../store'
 
 type PicPayMethod = 'Pix' | 'Cartão de crédito' | 'Cartão de débito'
 
+const PIX_KEY = '21970477166'
+
 function formatCpf(value: string): string {
   const digits = value.replace(/\D/g, '').slice(0, 11)
   return digits
@@ -233,7 +235,8 @@ export default function CartDrawer({
         )
         .join('\n\n') +
       `\n\n*Total dos produtos: ${brl(total)}*\n` +
-      `*Pagamento: PicPay (${paymentMethod})*\n\n` +
+      `*Pagamento: PicPay (${paymentMethod})*\n` +
+      `Chave Pix da loja: ${PIX_KEY}\n\n` +
       'Gostaria de confirmar a disponibilidade, o frete e receber as instruções para pagar pelo PicPay.'
 
     return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`
@@ -615,10 +618,10 @@ export default function CartDrawer({
                 </label>
 
                 <p>
-                  Ao enviar pelo WhatsApp, a loja confirma a
-                  disponibilidade e o frete e envia as instruções de
-                  pagamento via PicPay (você pode pagar usando seu banco
-                  ou PicPay).
+                  Chave Pix da loja: <strong>{PIX_KEY}</strong>. Ao enviar
+                  pelo WhatsApp, a loja confirma a disponibilidade e o frete
+                  e envia as instruções de pagamento via PicPay (você pode
+                  pagar usando seu banco ou PicPay).
                 </p>
               </div>
 
@@ -651,3 +654,4 @@ export default function CartDrawer({
     </>
   )
 }
+
