@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
+import { getHeroLooks, type HeroLookItem } from '../services/heroLooks'
 import './LooksBanner.css'
 import React from 'react'
 
-// Fotos em proporção 3:4 (ex.: 1200x1600), de preferência com fundo liso.
-const looks = [
+const DEFAULT_LOOKS: HeroLookItem[] = [
   { name: 'Roxo e Preto', piece: 'Conjunto', image: '/looks/7eb6af22-0157-43bf-a3ae-429e5f95a501.jpeg', color: '#9BAA70' },
   { name: 'Marrom', piece: 'Short + top', image: '/looks/look-marrom.jpg', color: '#684438' },
   { name: 'Verde', piece: 'Top', image: '/looks/look-verde.jpg', color: '#172329' },
@@ -13,16 +13,30 @@ const looks = [
 ]
 
 export default function LooksBanner() {
+  const [looks, setLooks] = useState<HeroLookItem[]>(DEFAULT_LOOKS)
   const [active, setActive] = useState(0)
   const [paused, setPaused] = useState(false)
   const [lens, setLens] = useState<{ x: number; y: number; on: boolean }>({ x: 0, y: 0, on: false })
   const stageRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (paused) return
+    getHeroLooks()
+      .then(remoteLooks => {
+        if (remoteLooks.length > 0) {
+          setLooks(remoteLooks)
+          setActive(0)
+        }
+      })
+      .catch(() => {
+        // Mantém os looks padrão em caso de falha na rede
+      })
+  }, [])
+
+  useEffect(() => {
+    if (paused || looks.length === 0) return
     const t = window.setInterval(() => setActive(c => (c + 1) % looks.length), 4500)
     return () => window.clearInterval(t)
-  }, [paused])
+  }, [paused, looks.length])
 
   const moveLens = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse' || !stageRef.current) return
@@ -30,7 +44,7 @@ export default function LooksBanner() {
     setLens({ x: e.clientX - r.left, y: e.clientY - r.top, on: true })
   }
 
-  const current = looks[active]
+  const current = looks[active] ?? DEFAULT_LOOKS[0]
   const r = stageRef.current?.getBoundingClientRect()
   const px = r ? (lens.x / r.width) * 100 : 50
   const py = r ? (lens.y / r.height) * 100 : 50
@@ -58,7 +72,7 @@ export default function LooksBanner() {
         >
           {looks.map((l, i) => (
             <div
-              key={l.name}
+              key={l.id ?? `${l.name}-${i}`}
               role="img"
               aria-label={`Look ${l.name}`}
               className={`stage-photo ${i === active ? 'on' : ''}`}
@@ -85,7 +99,7 @@ export default function LooksBanner() {
           <div className="rack-rail" />
           {looks.map((l, i) => (
             <button
-              key={l.name}
+              key={l.id ?? `${l.name}-${i}`}
               role="tab"
               aria-selected={i === active}
               className={`rack-item ${i === active ? 'on' : ''}`}
