@@ -996,21 +996,21 @@ export default function Admin({ onBackToStore }: AdminProps) {
     label: string
     count?: number
   }[] = [
-    { id: 'visao-geral', label: 'Visão geral' },
-    { id: 'financeiro', label: 'Financeiro' },
-    {
-      id: 'pedidos',
-      label: 'Pedidos',
-      count: orders.length,
-    },
-    {
-      id: 'produtos',
-      label: 'Produtos e estoque',
-      count: products.length,
-    },
-    { id: 'clientes', label: 'Clientes' },
-    { id: 'relatorios', label: 'Relatórios' },
-  ]
+      { id: 'visao-geral', label: 'Visão geral' },
+      { id: 'financeiro', label: 'Financeiro' },
+      {
+        id: 'pedidos',
+        label: 'Pedidos',
+        count: orders.length,
+      },
+      {
+        id: 'produtos',
+        label: 'Produtos e estoque',
+        count: products.length,
+      },
+      { id: 'clientes', label: 'Clientes' },
+      { id: 'relatorios', label: 'Relatórios' },
+    ]
 
   const totalCombinations =
     parsedColors.length * parsedSizes.length
@@ -1627,8 +1627,8 @@ export default function Admin({ onBackToStore }: AdminProps) {
                     onChange={e =>
                       setOrderStatusFilter(
                         e.target.value as
-                          | 'todos'
-                          | OrderStatus
+                        | 'todos'
+                        | OrderStatus
                       )
                     }
                   >
@@ -1728,7 +1728,28 @@ export default function Admin({ onBackToStore }: AdminProps) {
                                 : ''}
                             </span>
                           </div>
+                          <div className="admin-order-info">
+                            <small>Nome</small>
+                            <span>
+                              {order.customer.name}
+                            </span>
+                          </div>
 
+                          {order.customer.cpf && (
+                            <div className="admin-order-info">
+                              <small>CPF</small>
+                              <span>
+                                {order.customer.cpf}
+                              </span>
+                            </div>
+                          )}
+
+                          <div className="admin-order-info">
+                            <small>Telefone</small>
+                            <span>
+                              {order.customer.phone}
+                            </span>
+                          </div>
                           <div className="admin-order-info">
                             <small>Bairro</small>
                             <span>
@@ -1842,19 +1863,19 @@ export default function Admin({ onBackToStore }: AdminProps) {
                         >
                           {order.status ===
                             'aguardando_confirmacao' && (
-                            <button
-                              type="button"
-                              className="solar-button"
-                              onClick={() =>
-                                changeStatus(
-                                  order.id,
-                                  'pago'
-                                )
-                              }
-                            >
-                              Marcar como pago
-                            </button>
-                          )}
+                              <button
+                                type="button"
+                                className="solar-button"
+                                onClick={() =>
+                                  changeStatus(
+                                    order.id,
+                                    'pago'
+                                  )
+                                }
+                              >
+                                Marcar como pago
+                              </button>
+                            )}
 
                           {order.status === 'pago' && (
                             <button
@@ -1873,19 +1894,19 @@ export default function Admin({ onBackToStore }: AdminProps) {
 
                           {order.status ===
                             'em_preparacao' && (
-                            <button
-                              type="button"
-                              className="ghost"
-                              onClick={() =>
-                                changeStatus(
-                                  order.id,
-                                  'enviado'
-                                )
-                              }
-                            >
-                              Marcar como enviado
-                            </button>
-                          )}
+                              <button
+                                type="button"
+                                className="ghost"
+                                onClick={() =>
+                                  changeStatus(
+                                    order.id,
+                                    'enviado'
+                                  )
+                                }
+                              >
+                                Marcar como enviado
+                              </button>
+                            )}
 
                           <button
                             type="button"
@@ -2132,7 +2153,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
                     </p>
 
                     {parsedColors.length === 0 ||
-                    parsedSizes.length === 0 ? (
+                      parsedSizes.length === 0 ? (
                       <p>
                         Preencha primeiro as cores e os
                         tamanhos.
