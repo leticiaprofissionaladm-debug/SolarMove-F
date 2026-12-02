@@ -1,6 +1,37 @@
 import React, { useEffect, useState } from 'react'
 import { useStore, brl, WHATSAPP } from '../store'
 
+function formatCpf(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 11)
+  return digits
+    .replace(/^(\d{3})(\d)/, '$1.$2')
+    .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/\.(\d{3})(\d)/, '.$1-$2')
+}
+
+function isValidCpf(value: string): boolean {
+  const digits = value.replace(/\D/g, '')
+  if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) {
+    return false
+  }
+
+  let sum = 0
+  for (let i = 0; i < 9; i++) {
+    sum += Number(digits[i]) * (10 - i)
+  }
+  let check1 = (sum * 10) % 11
+  if (check1 === 10) check1 = 0
+  if (check1 !== Number(digits[9])) return false
+
+  sum = 0
+  for (let i = 0; i < 10; i++) {
+    sum += Number(digits[i]) * (11 - i)
+  }
+  let check2 = (sum * 10) % 11
+  if (check2 === 10) check2 = 0
+  return check2 === Number(digits[10])
+}
+
 export default function CartDrawer({
   open,
   onClose,
@@ -21,6 +52,7 @@ export default function CartDrawer({
 
   const [customer, setCustomer] = useState({
     name: currentCustomer?.name ?? '',
+    cpf: (currentCustomer as { cpf?: string } | null)?.cpf ?? '',
     phone: currentCustomer?.phone ?? '',
     cep: '',
     address: '',
@@ -61,9 +93,13 @@ export default function CartDrawer({
   useEffect(() => {
     if (!currentCustomer) return
 
+    const customerCpf =
+      (currentCustomer as { cpf?: string } | null)?.cpf ?? ''
+
     setCustomer(prev => ({
       ...prev,
       name: prev.name || currentCustomer.name || '',
+      cpf: prev.cpf || formatCpf(customerCpf),
       phone: prev.phone || currentCustomer.phone || '',
     }))
   }, [currentCustomer])
@@ -154,8 +190,12 @@ export default function CartDrawer({
     }
   }
 
+  const cpfDigits = customer.cpf.replace(/\D/g, '')
+  const cpfHasError = cpfDigits.length === 11 && !isValidCpf(customer.cpf)
+
   const formIsValid =
     customer.name.trim() !== '' &&
+    isValidCpf(customer.cpf) &&
     customer.phone.trim() !== '' &&
     customer.cep.replace(/\D/g, '').length === 8 &&
     customer.address.trim() !== '' &&
@@ -170,6 +210,7 @@ export default function CartDrawer({
       `*CÓDIGO DO PEDIDO: ${orderCode}*\n\n` +
       '*DADOS DA CLIENTE*\n' +
       `Nome: ${customer.name}\n` +
+      `CPF: ${customer.cpf}\n` +
       `Telefone: ${customer.phone}\n\n` +
       '*ENDEREÇO DE ENTREGA*\n' +
       `CEP: ${customer.cep}\n` +
@@ -189,7 +230,7 @@ export default function CartDrawer({
         )
         .join('\n\n') +
       `\n\n*Total dos produtos: ${brl(total)}*\n\n` +
-      'Gostaria de confirmar a disponibilidade e receber as informações de pagamento pelo PagBack e entrega.'
+      'Gostaria de confirmar a disponibilidade e receber as informações de pagamento pelo PagBank e entrega.'
 
     return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`
   }
@@ -209,7 +250,10 @@ export default function CartDrawer({
     setSubmitting(true)
 
     try {
-      const order = await placeOrder(customer)
+      const order = await placeOrder({
+        ...customer,
+        cpf: cpfDigits,
+      })
 
       if (!order) {
         return
@@ -373,6 +417,28 @@ export default function CartDrawer({
                   required
                 />
               </label>
+
+              <label>
+                CPF *
+
+                <input
+                  type="text"
+                  value={customer.cpf}
+                  onChange={e =>
+                    updateCustomer('cpf', formatCpf(e.target.value))
+                  }
+                  placeholder="000.000.000-00"
+                  inputMode="numeric"
+                  maxLength={14}
+                  required
+                />
+              </label>
+
+              {cpfHasError && (
+                <p className="cep-status error" role="status">
+                  CPF inválido. Confira os números digitados.
+                </p>
+              )}
 
               <label>
                 WhatsApp *

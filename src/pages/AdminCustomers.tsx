@@ -26,7 +26,6 @@ export default function AdminCustomers() {
   const [selected, setSelected] = useState<Customer | null>(null)
   const [search, setSearch] = useState('')
 
-  // Estado de edição do cliente
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null)
   const [editName, setEditName] = useState('')
   const [editEmail, setEditEmail] = useState('')
