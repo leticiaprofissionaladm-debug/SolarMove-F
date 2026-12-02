@@ -12,6 +12,7 @@ import {
   loginUser,
   customerLogout,
   adminLogout,
+  getCurrentCustomer,
 } from './services/auth'
 
 import {
@@ -328,6 +329,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     refreshProducts().catch(error => {
       console.error('Erro ao carregar produtos da API:', error)
     })
+
+    // Restaura a sessão da cliente validando o token no backend (/auth/me)
+    getCurrentCustomer()
+      .then(user => {
+        if (user?.role === 'CUSTOMER') {
+          setCurrentCustomer({
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            phone: user.phone ?? '',
+          })
+        }
+      })
+      .catch(() => {
+        // Sem sessão ativa de cliente no momento
+      })
   }, [])
 
   const favs = currentCustomer
