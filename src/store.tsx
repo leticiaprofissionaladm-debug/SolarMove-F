@@ -330,7 +330,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const refreshProducts = async () => {
     const data = await getProducts()
-    setProducts(data)
+    setProducts(Array.isArray(data) ? data : [])
   }
 
   useEffect(() => {
@@ -338,7 +338,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       console.error('Erro ao carregar produtos da API:', error)
     })
 
-    // Restaura a sessão da cliente validando o token no backend (/auth/me)
+    const hasToken =
+      Boolean(sessionStorage.getItem('sm-customer-token')) ||
+      Boolean(sessionStorage.getItem('sm-admin-token'))
+
+    if (!hasToken) return
+
     getCurrentCustomer()
       .then(user => {
         if (user?.role === 'CUSTOMER') {
@@ -351,7 +356,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       })
       .catch(() => {
-        // Sem sessão ativa de cliente no momento
+        // Sem sessão ativa válida no momento
       })
   }, [])
 
@@ -810,12 +815,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     loadMyOrders: async () => {
       const list = await getMyOrdersApi()
-      setOrders(list.map(item => mapApiOrderToOrder(item)))
+      setOrders(Array.isArray(list) ? list.map(item => mapApiOrderToOrder(item)) : [])
     },
 
     loadAllOrders: async () => {
       const list = await getAllOrdersApi()
-      setOrders(list.map(item => mapApiOrderToOrder(item)))
+      setOrders(Array.isArray(list) ? list.map(item => mapApiOrderToOrder(item)) : [])
     },
 
     updateOrderStatus: async (id, status) => {

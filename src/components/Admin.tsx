@@ -76,7 +76,7 @@ const todayISO = () => new Date().toISOString().slice(0, 10)
 
 function getProductStockTotal(product: Product): number {
   return Object.values(product.stock ?? {}).reduce(
-    (sum, quantity) => sum + quantity,
+    (sum, quantity) => sum + Number(quantity || 0),
     0
   )
 }
@@ -119,7 +119,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
 
   useEffect(() => {
     getCategories()
-      .then(data => setCategories(data))
+      .then(data => setCategories(Array.isArray(data) ? data : []))
       .catch(error => {
         console.error('Erro ao carregar categorias:', error)
       })
@@ -200,13 +200,18 @@ export default function Admin({ onBackToStore }: AdminProps) {
 
   // LOGIN
   const [ok, setOk] = useState(
-    () => isAdminAuthenticated || Boolean(sessionStorage.getItem('sm-admin-token'))
+    () =>
+      isAdminAuthenticated ||
+      Boolean(sessionStorage.getItem('sm-admin-token'))
   )
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
 
   useEffect(() => {
-    if (isAdminAuthenticated || sessionStorage.getItem('sm-admin-token')) {
+    if (
+      isAdminAuthenticated ||
+      sessionStorage.getItem('sm-admin-token')
+    ) {
       setOk(true)
     }
   }, [isAdminAuthenticated])
@@ -222,18 +227,21 @@ export default function Admin({ onBackToStore }: AdminProps) {
   const [financeSubmitting, setFinanceSubmitting] = useState(false)
   const [financeError, setFinanceError] = useState('')
   const [entryType, setEntryType] = useState<FinanceType>('saida')
-  const [entryCategory, setEntryCategory] = useState<FinanceCategory>('mercadoria')
+  const [entryCategory, setEntryCategory] =
+    useState<FinanceCategory>('mercadoria')
   const [entryDescription, setEntryDescription] = useState('')
   const [entryAmount, setEntryAmount] = useState('')
   const [entryDate, setEntryDate] = useState(todayISO)
-  const [financeFilter, setFinanceFilter] = useState<'todos' | FinanceType>('todos')
+  const [financeFilter, setFinanceFilter] = useState<'todos' | FinanceType>(
+    'todos'
+  )
 
   const loadFinanceEntries = async () => {
     setFinanceLoading(true)
     setFinanceError('')
     try {
       const data = await getFinancialEntries()
-      setFinanceEntries(data)
+      setFinanceEntries(Array.isArray(data) ? data : [])
     } catch (error) {
       setFinanceError(
         error instanceof Error
@@ -264,19 +272,18 @@ export default function Admin({ onBackToStore }: AdminProps) {
     if (activeTab === 'financeiro' || activeTab === 'relatorios') {
       loadFinanceEntries()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ok, isAdminAuthenticated, activeTab])
 
   // FILTROS
   const [productSearch, setProductSearch] = useState('')
   const [onlyLowStock, setOnlyLowStock] = useState(false)
   const [orderSearch, setOrderSearch] = useState('')
-  const [orderStatusFilter, setOrderStatusFilter] =
-    useState<'todos' | OrderStatus>('todos')
+  const [orderStatusFilter, setOrderStatusFilter] = useState<
+    'todos' | OrderStatus
+  >('todos')
 
-  const parsedColors = useMemo(
-    () => parseColors(f.colors),
-    [f.colors]
-  )
+  const parsedColors = useMemo(() => parseColors(f.colors), [f.colors])
 
   const parsedSizes = useMemo(
     () =>
@@ -294,8 +301,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
     () =>
       [...orders].sort(
         (a, b) =>
-          new Date(b.createdAt).getTime() -
-          new Date(a.createdAt).getTime()
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       ),
     [orders]
   )
@@ -314,7 +320,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
   const confirmedRevenue = useMemo(
     () =>
       paidOrders.reduce(
-        (total, order) => total + order.total,
+        (total, order) => total + Number(order.total || 0),
         0
       ),
     [paidOrders]
@@ -324,7 +330,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
     () =>
       financeEntries
         .filter(item => item.type === 'entrada')
-        .reduce((sum, item) => sum + item.amount, 0),
+        .reduce((sum, item) => sum + Number(item.amount || 0), 0),
     [financeEntries]
   )
 
@@ -332,7 +338,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
     () =>
       financeEntries
         .filter(item => item.type === 'saida')
-        .reduce((sum, item) => sum + item.amount, 0),
+        .reduce((sum, item) => sum + Number(item.amount || 0), 0),
     [financeEntries]
   )
 
@@ -396,37 +402,27 @@ export default function Admin({ onBackToStore }: AdminProps) {
 
   const averageTicket = useMemo(
     () =>
-      paidOrders.length > 0
-        ? confirmedRevenue / paidOrders.length
-        : 0,
+      paidOrders.length > 0 ? confirmedRevenue / paidOrders.length : 0,
     [confirmedRevenue, paidOrders.length]
   )
 
   const pendingOrders = useMemo(
     () =>
       orders.filter(order =>
-        [
-          'aguardando_confirmacao',
-          'aguardando_pagamento',
-        ].includes(order.status)
+        ['aguardando_confirmacao', 'aguardando_pagamento'].includes(
+          order.status
+        )
       ),
     [orders]
   )
 
   const totalStock = useMemo(
-    () =>
-      products.reduce(
-        (total, p) => total + getProductStockTotal(p),
-        0
-      ),
+    () => products.reduce((total, p) => total + getProductStockTotal(p), 0),
     [products]
   )
 
   const lowStockProducts = useMemo(
-    () =>
-      products.filter(
-        p => getProductStockTotal(p) <= 5
-      ),
+    () => products.filter(p => getProductStockTotal(p) <= 5),
     [products]
   )
 
@@ -439,9 +435,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
         p.name.toLowerCase().includes(query) ||
         p.category.toLowerCase().includes(query)
 
-      const matchesStock =
-        !onlyLowStock ||
-        getProductStockTotal(p) <= 5
+      const matchesStock = !onlyLowStock || getProductStockTotal(p) <= 5
 
       return matchesQuery && matchesStock
     })
@@ -452,8 +446,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
 
     return sortedOrders.filter(order => {
       const matchesStatus =
-        orderStatusFilter === 'todos' ||
-        order.status === orderStatusFilter
+        orderStatusFilter === 'todos' || order.status === orderStatusFilter
 
       const orderCode = (order.code || order.id).toLowerCase()
 
@@ -461,8 +454,8 @@ export default function Admin({ onBackToStore }: AdminProps) {
         !query ||
         orderCode.includes(query) ||
         order.id.toLowerCase().includes(query) ||
-        order.customer.name.toLowerCase().includes(query) ||
-        order.customer.phone.toLowerCase().includes(query)
+        (order.customer?.name ?? '').toLowerCase().includes(query) ||
+        (order.customer?.phone ?? '').toLowerCase().includes(query)
 
       return matchesStatus && matchesQuery
     })
@@ -550,7 +543,11 @@ export default function Admin({ onBackToStore }: AdminProps) {
   }
 
   const handleDeleteFinanceEntry = async (entry: FinancialEntry) => {
-    if (!confirm(`Excluir "${entry.description}" (${brl(entry.amount)})?`)) {
+    if (
+      !confirm(
+        `Excluir "${entry.description}" (${brl(Number(entry.amount || 0))})?`
+      )
+    ) {
       return
     }
 
@@ -572,21 +569,14 @@ export default function Admin({ onBackToStore }: AdminProps) {
       <div className="admin-login-wrapper">
         <div className="admin-login-box">
           <div className="admin-logo-wrap">
-            <img
-              src={LOGO_SRC}
-              alt="Solar Move Moda Fitness"
-            />
+            <img src={LOGO_SRC} alt="Solar Move Moda Fitness" />
           </div>
 
-          <span className="solar-highlight">
-            SOLAR MOVE
-          </span>
+          <span className="solar-highlight">SOLAR MOVE</span>
 
           <h2>Área administrativa</h2>
 
-          <p>
-            Entre com seu e-mail e senha de administrador.
-          </p>
+          <p>Entre com seu e-mail e senha de administrador.</p>
 
           <input
             type="email"
@@ -641,27 +631,18 @@ export default function Admin({ onBackToStore }: AdminProps) {
       name: p.name,
       price: String(p.price),
       description: p.description,
-
       category:
-        categories.find(
-          category => category.name === p.category
-        )?.id ?? '',
-
+        categories.find(category => category.name === p.category)?.id ?? '',
       image: p.image,
       images,
       sizeGuide: p.sizeGuide ?? '',
-      colors: p.colors
-        .map(c => `${c.name}:${c.hex}`)
-        .join(', '),
+      colors: p.colors.map(c => `${c.name}:${c.hex}`).join(', '),
       sizes: p.sizes.join(', '),
-
       stock: Object.fromEntries(
-        Object.entries(p.stock ?? {}).map(
-          ([key, quantity]) => [
-            key,
-            String(quantity),
-          ]
-        )
+        Object.entries(p.stock ?? {}).map(([key, quantity]) => [
+          key,
+          String(quantity),
+        ])
       ),
     })
 
@@ -677,10 +658,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
   }
 
   // ATUALIZAR ESTOQUE
-  const updateStock = (
-    key: string,
-    value: string
-  ) => {
+  const updateStock = (key: string, value: string) => {
     setF(current => ({
       ...current,
       stock: {
@@ -692,9 +670,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
 
   // REMOVER FOTO
   const removeImage = (index: number) => {
-    const updatedImages = galleryImages.filter(
-      (_, i) => i !== index
-    )
+    const updatedImages = galleryImages.filter((_, i) => i !== index)
 
     setF(current => ({
       ...current,
@@ -707,11 +683,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
   const submit = async () => {
     const price = Number(f.price.replace(',', '.'))
 
-    if (
-      !f.name.trim() ||
-      !Number.isFinite(price) ||
-      price <= 0
-    ) {
+    if (!f.name.trim() || !Number.isFinite(price) || price <= 0) {
       alert('Informe um nome e um preço válido.')
       return
     }
@@ -737,10 +709,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
       return
     }
 
-    if (
-      parsedColors.length === 0 ||
-      parsedSizes.length === 0
-    ) {
+    if (parsedColors.length === 0 || parsedSizes.length === 0) {
       alert('Informe pelo menos uma cor e um tamanho.')
       return
     }
@@ -758,9 +727,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
           !Number.isInteger(quantity) ||
           quantity < 0
         ) {
-          alert(
-            `Informe um estoque válido para ${color.name} / ${size}.`
-          )
+          alert(`Informe um estoque válido para ${color.name} / ${size}.`)
           return
         }
 
@@ -845,13 +812,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
             return
           }
 
-          ctx.drawImage(
-            img,
-            0,
-            0,
-            canvas.width,
-            canvas.height
-          )
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
 
           canvas.toBlob(
             blob => {
@@ -928,10 +889,10 @@ export default function Admin({ onBackToStore }: AdminProps) {
               ? [current.image]
               : []
 
-        const updatedImages = [
-          ...currentImages,
-          ...uploadedUrls,
-        ].slice(0, MAX_IMAGES)
+        const updatedImages = [...currentImages, ...uploadedUrls].slice(
+          0,
+          MAX_IMAGES
+        )
 
         return {
           ...current,
@@ -953,16 +914,11 @@ export default function Admin({ onBackToStore }: AdminProps) {
   }
 
   // ATUALIZAR STATUS DO PEDIDO
-  const changeStatus = async (
-    id: string,
-    status: OrderStatus
-  ) => {
+  const changeStatus = async (id: string, status: OrderStatus) => {
     const updated = await updateOrderStatus(id, status)
 
     if (!updated) {
-      alert(
-        'Não foi possível atualizar o pedido. Verifique o estoque.'
-      )
+      alert('Não foi possível atualizar o pedido. Verifique o estoque.')
     }
   }
 
@@ -998,25 +954,24 @@ export default function Admin({ onBackToStore }: AdminProps) {
     label: string
     count?: number
   }[] = [
-      { id: 'visao-geral', label: 'Visão geral' },
-      { id: 'financeiro', label: 'Financeiro' },
-      {
-        id: 'pedidos',
-        label: 'Pedidos',
-        count: orders.length,
-      },
-      {
-        id: 'produtos',
-        label: 'Produtos e estoque',
-        count: products.length,
-      },
-      { id: 'arara-inicial', label: 'Arara inicial' },
-      { id: 'clientes', label: 'Clientes' },
-      { id: 'relatorios', label: 'Relatórios' },
-    ]
+    { id: 'visao-geral', label: 'Visão geral' },
+    { id: 'financeiro', label: 'Financeiro' },
+    {
+      id: 'pedidos',
+      label: 'Pedidos',
+      count: orders.length,
+    },
+    {
+      id: 'produtos',
+      label: 'Produtos e estoque',
+      count: products.length,
+    },
+    { id: 'arara-inicial', label: 'Arara inicial' },
+    { id: 'clientes', label: 'Clientes' },
+    { id: 'relatorios', label: 'Relatórios' },
+  ]
 
-  const totalCombinations =
-    parsedColors.length * parsedSizes.length
+  const totalCombinations = parsedColors.length * parsedSizes.length
 
   return (
     <main className="admin wide">
@@ -1025,10 +980,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
         <aside className="admin-sidebar">
           <div className="admin-sidebar-brand">
             <div className="admin-logo-wrap">
-              <img
-                src={LOGO_SRC}
-                alt="Solar Move Moda Fitness"
-              />
+              <img src={LOGO_SRC} alt="Solar Move Moda Fitness" />
             </div>
 
             <div>
@@ -1037,18 +989,14 @@ export default function Admin({ onBackToStore }: AdminProps) {
             </div>
           </div>
 
-          <span className="admin-sidebar-label">
-            Gerenciamento
-          </span>
+          <span className="admin-sidebar-label">Gerenciamento</span>
 
           <nav className="admin-sidebar-nav">
             {menuItems.map(item => (
               <button
                 type="button"
                 key={item.id}
-                className={
-                  activeTab === item.id ? 'active' : ''
-                }
+                className={activeTab === item.id ? 'active' : ''}
                 onClick={() => {
                   setActiveTab(item.id)
                   setFormOpen(false)
@@ -1057,9 +1005,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
               >
                 <span>{item.label}</span>
 
-                {item.count !== undefined && (
-                  <small>{item.count}</small>
-                )}
+                {item.count !== undefined && <small>{item.count}</small>}
               </button>
             ))}
           </nav>
@@ -1093,15 +1039,12 @@ export default function Admin({ onBackToStore }: AdminProps) {
             <>
               <div className="admin-page-heading">
                 <div>
-                  <span className="solar-highlight">
-                    SOLAR MOVE
-                  </span>
+                  <span className="solar-highlight">SOLAR MOVE</span>
 
                   <h2>Visão geral</h2>
 
                   <p>
-                    Acompanhe os principais números e
-                    pendências da loja.
+                    Acompanhe os principais números e pendências da loja.
                   </p>
                 </div>
 
@@ -1137,37 +1080,28 @@ export default function Admin({ onBackToStore }: AdminProps) {
               <div className="admin-metric-grid">
                 <article className="admin-metric-card">
                   <span>Faturamento confirmado</span>
-                  <strong>
-                    {brl(confirmedRevenue)}
-                  </strong>
+                  <strong>{brl(confirmedRevenue)}</strong>
                   <small>
-                    {paidOrders.length} pedido(s) pago(s)
-                    ou concluído(s)
+                    {paidOrders.length} pedido(s) pago(s) ou concluído(s)
                   </small>
                 </article>
 
                 <article className="admin-metric-card">
                   <span>Ticket médio</span>
                   <strong>{brl(averageTicket)}</strong>
-                  <small>
-                    Média por pedido confirmado
-                  </small>
+                  <small>Média por pedido confirmado</small>
                 </article>
 
                 <article className="admin-metric-card">
                   <span>Aguardando atendimento</span>
                   <strong>{pendingOrders.length}</strong>
-                  <small>
-                    De {orders.length} pedido(s) no total
-                  </small>
+                  <small>De {orders.length} pedido(s) no total</small>
                 </article>
 
                 <article className="admin-metric-card">
                   <span>Produtos e estoque</span>
                   <strong>{products.length}</strong>
-                  <small>
-                    {totalStock} unidade(s) disponíveis
-                  </small>
+                  <small>{totalStock} unidade(s) disponíveis</small>
                 </article>
               </div>
 
@@ -1178,9 +1112,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
                   <button
                     type="button"
                     className="ghost"
-                    onClick={() =>
-                      setActiveTab('pedidos')
-                    }
+                    onClick={() => setActiveTab('pedidos')}
                   >
                     Ver todos ({orders.length})
                   </button>
@@ -1209,21 +1141,15 @@ export default function Admin({ onBackToStore }: AdminProps) {
                             <td>
                               <strong>{order.code || order.id}</strong>
                             </td>
-
-                            <td>{order.customer.name}</td>
-
+                            <td>{order.customer?.name || 'Cliente'}</td>
                             <td>
-                              {new Date(
-                                order.createdAt
-                              ).toLocaleDateString('pt-BR')}
+                              {new Date(order.createdAt).toLocaleDateString(
+                                'pt-BR'
+                              )}
                             </td>
-
                             <td>
-                              <strong>
-                                {brl(order.total)}
-                              </strong>
+                              <strong>{brl(Number(order.total || 0))}</strong>
                             </td>
-
                             <td>
                               <span className="admin-status-badge">
                                 {statusLabels[order.status]}
@@ -1239,9 +1165,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
 
               <div className="admin-content-card">
                 <div className="admin-section-heading">
-                  <h3>
-                    Atenção ao estoque (≤ 5 unidades)
-                  </h3>
+                  <h3>Atenção ao estoque (≤ 5 unidades)</h3>
 
                   <button
                     type="button"
@@ -1298,14 +1222,668 @@ export default function Admin({ onBackToStore }: AdminProps) {
             </>
           )}
 
+          {/* FINANCEIRO */}
+          {activeTab === 'financeiro' && (
+            <>
+              <div className="admin-page-heading">
+                <div>
+                  <span className="solar-highlight">SOLAR MOVE</span>
+                  <h2>Financeiro</h2>
+                  <p>
+                    Controle entradas, saídas, faturamento de pedidos e saldo líquido.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => loadFinanceEntries()}
+                  disabled={financeLoading}
+                >
+                  {financeLoading ? 'Atualizando...' : 'Atualizar'}
+                </button>
+              </div>
+
+              <div className="admin-metric-grid">
+                <article className="admin-metric-card">
+                  <span>Entradas totais</span>
+                  <strong>{brl(totalFinanceIncome)}</strong>
+                  <small>
+                    Pedidos ({brl(confirmedRevenue)}) + Avulsas ({brl(manualIncome)})
+                  </small>
+                </article>
+
+                <article className="admin-metric-card">
+                  <span>Saídas registradas</span>
+                  <strong>{brl(manualExpenses)}</strong>
+                  <small>Despesas e compras cadastradas</small>
+                </article>
+
+                <article className="admin-metric-card">
+                  <span>Saldo líquido</span>
+                  <strong>{brl(netFinanceBalance)}</strong>
+                  <small>Entradas menos saídas</small>
+                </article>
+
+                <article className="admin-metric-card">
+                  <span>Movimentações</span>
+                  <strong>{financeEntries.length}</strong>
+                  <small>Registros manuais no financeiro</small>
+                </article>
+              </div>
+
+              <div className="admin-content-card">
+                <h3>Nova movimentação</h3>
+
+                <form
+                  onSubmit={handleCreateFinanceEntry}
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                    gap: 12,
+                    marginTop: 12,
+                  }}
+                >
+                  <select
+                    value={entryType}
+                    onChange={e => setEntryType(e.target.value as FinanceType)}
+                  >
+                    <option value="entrada">Entrada</option>
+                    <option value="saida">Saída</option>
+                  </select>
+
+                  <select
+                    value={entryCategory}
+                    onChange={e =>
+                      setEntryCategory(e.target.value as FinanceCategory)
+                    }
+                  >
+                    {(Object.keys(financeCategoryLabels) as FinanceCategory[]).map(
+                      cat => (
+                        <option key={cat} value={cat}>
+                          {financeCategoryLabels[cat]}
+                        </option>
+                      )
+                    )}
+                  </select>
+
+                  <input
+                    type="text"
+                    placeholder="Descrição"
+                    value={entryDescription}
+                    onChange={e => setEntryDescription(e.target.value)}
+                  />
+
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="Valor (ex: 120,00)"
+                    value={entryAmount}
+                    onChange={e => setEntryAmount(e.target.value)}
+                  />
+
+                  <input
+                    type="date"
+                    value={entryDate}
+                    onChange={e => setEntryDate(e.target.value)}
+                  />
+
+                  <button
+                    type="submit"
+                    className="solar-button"
+                    disabled={financeSubmitting}
+                  >
+                    {financeSubmitting ? 'Salvando...' : 'Registrar'}
+                  </button>
+                </form>
+              </div>
+
+              <div className="admin-content-card">
+                <div className="admin-section-heading">
+                  <h3>Histórico de movimentações</h3>
+
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    {(['todos', 'entrada', 'saida'] as const).map(filter => (
+                      <button
+                        key={filter}
+                        type="button"
+                        className={financeFilter === filter ? 'solar-button' : 'ghost'}
+                        onClick={() => setFinanceFilter(filter)}
+                      >
+                        {filter === 'todos'
+                          ? 'Todos'
+                          : filter === 'entrada'
+                            ? 'Entradas'
+                            : 'Saídas'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {financeError ? (
+                  <div className="admin-empty-state">{financeError}</div>
+                ) : financeLoading ? (
+                  <div className="admin-empty-state">
+                    Carregando movimentações...
+                  </div>
+                ) : filteredFinanceEntries.length === 0 ? (
+                  <div className="admin-empty-state">
+                    Nenhuma movimentação encontrada.
+                  </div>
+                ) : (
+                  <div className="admin-table-wrap">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Data</th>
+                          <th>Tipo</th>
+                          <th>Categoria</th>
+                          <th>Descrição</th>
+                          <th>Valor</th>
+                          <th>Ação</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredFinanceEntries.map(entry => (
+                          <tr key={entry.id}>
+                            <td>
+                              {new Date(entry.date).toLocaleDateString('pt-BR')}
+                            </td>
+                            <td>
+                              {entry.type === 'entrada' ? 'Entrada' : 'Saída'}
+                            </td>
+                            <td>
+                              {financeCategoryLabels[entry.category] ??
+                                entry.category}
+                            </td>
+                            <td>{entry.description}</td>
+                            <td>
+                              <strong>{brl(Number(entry.amount || 0))}</strong>
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className="ghost"
+                                onClick={() => handleDeleteFinanceEntry(entry)}
+                              >
+                                Excluir
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* PEDIDOS */}
+          {activeTab === 'pedidos' && (
+            <>
+              <div className="admin-page-heading">
+                <div>
+                  <span className="solar-highlight">SOLAR MOVE</span>
+                  <h2>Pedidos</h2>
+                  <p>Gerencie status e acompanhe os pedidos da loja.</p>
+                </div>
+
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => loadAllOrders()}
+                >
+                  Atualizar pedidos
+                </button>
+              </div>
+
+              <div className="admin-content-card">
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: 12,
+                    flexWrap: 'wrap',
+                    marginBottom: 16,
+                  }}
+                >
+                  <input
+                    type="text"
+                    placeholder="Buscar por código, cliente ou telefone..."
+                    value={orderSearch}
+                    onChange={e => setOrderSearch(e.target.value)}
+                  />
+
+                  <select
+                    value={orderStatusFilter}
+                    onChange={e =>
+                      setOrderStatusFilter(
+                        e.target.value as 'todos' | OrderStatus
+                      )
+                    }
+                  >
+                    <option value="todos">Todos os status</option>
+                    {(Object.keys(statusLabels) as OrderStatus[]).map(st => (
+                      <option key={st} value={st}>
+                        {statusLabels[st]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {filteredOrders.length === 0 ? (
+                  <div className="admin-empty-state">
+                    Nenhum pedido encontrado para o filtro selecionado.
+                  </div>
+                ) : (
+                  <div className="admin-table-wrap">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Pedido</th>
+                          <th>Cliente</th>
+                          <th>Data</th>
+                          <th>Total</th>
+                          <th>Status</th>
+                          <th>Ações</th>
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        {filteredOrders.map(order => (
+                          <tr key={order.id}>
+                            <td>
+                              <strong>{order.code || order.id}</strong>
+                            </td>
+                            <td>
+                              <div>{order.customer?.name || 'Cliente'}</div>
+                              <small>{order.customer?.phone || ''}</small>
+                            </td>
+                            <td>
+                              {new Date(order.createdAt).toLocaleDateString(
+                                'pt-BR'
+                              )}
+                            </td>
+                            <td>
+                              <strong>{brl(Number(order.total || 0))}</strong>
+                            </td>
+                            <td>
+                              <select
+                                value={order.status}
+                                onChange={e =>
+                                  changeStatus(
+                                    order.id,
+                                    e.target.value as OrderStatus
+                                  )
+                                }
+                              >
+                                {(Object.keys(statusLabels) as OrderStatus[]).map(
+                                  st => (
+                                    <option key={st} value={st}>
+                                      {statusLabels[st]}
+                                    </option>
+                                  )
+                                )}
+                              </select>
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className="ghost"
+                                onClick={() =>
+                                  deleteOrder(order.id, order.code || order.id)
+                                }
+                              >
+                                Excluir
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* PRODUTOS E ESTOQUE */}
+          {activeTab === 'produtos' && (
+            <>
+              <div className="admin-page-heading">
+                <div>
+                  <span className="solar-highlight">SOLAR MOVE</span>
+                  <h2>Produtos e estoque</h2>
+                  <p>Cadastre, edite produtos, categorias e quantidades.</p>
+                </div>
+
+                <button
+                  type="button"
+                  className="solar-button"
+                  onClick={() => {
+                    setF(empty)
+                    setFormOpen(prev => !prev)
+                  }}
+                >
+                  {formOpen ? 'Fechar formulário' : '+ Novo produto'}
+                </button>
+              </div>
+
+              {formOpen && (
+                <div className="admin-content-card">
+                  <h3>{f.id ? 'Editar produto' : 'Novo produto'}</h3>
+
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                      gap: 12,
+                      marginTop: 12,
+                    }}
+                  >
+                    <input
+                      type="text"
+                      placeholder="Nome do produto"
+                      value={f.name}
+                      onChange={e => setF({ ...f, name: e.target.value })}
+                    />
+
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="Preço (ex: 129.90)"
+                      value={f.price}
+                      onChange={e => setF({ ...f, price: e.target.value })}
+                    />
+
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <select
+                        value={f.category}
+                        onChange={e =>
+                          setF({ ...f, category: e.target.value })
+                        }
+                        style={{ flex: 1 }}
+                      >
+                        <option value="">Selecione uma categoria</option>
+                        {categories.map(cat => (
+                          <option key={cat.id} value={cat.id}>
+                            {cat.name}
+                          </option>
+                        ))}
+                      </select>
+
+                      <button
+                        type="button"
+                        className="ghost"
+                        onClick={() => setNewCategoryOpen(prev => !prev)}
+                      >
+                        + Cat.
+                      </button>
+
+                      {f.category && (
+                        <button
+                          type="button"
+                          className="ghost"
+                          disabled={deletingCategory}
+                          onClick={() => handleDeleteCategory(f.category)}
+                        >
+                          Excluir cat.
+                        </button>
+                      )}
+                    </div>
+
+                    {newCategoryOpen && (
+                      <div style={{ display: 'flex', gap: 8, gridColumn: '1 / -1' }}>
+                        <input
+                          type="text"
+                          placeholder="Nome da nova categoria"
+                          value={newCategoryName}
+                          onChange={e => setNewCategoryName(e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="solar-button"
+                          disabled={creatingCategory}
+                          onClick={handleCreateCategory}
+                        >
+                          {creatingCategory ? 'Criando...' : 'Salvar categoria'}
+                        </button>
+                      </div>
+                    )}
+
+                    <input
+                      type="text"
+                      placeholder="Cores (ex: Preto:#111111, Terracota:#C86D51)"
+                      value={f.colors}
+                      onChange={e => setF({ ...f, colors: e.target.value })}
+                    />
+
+                    <input
+                      type="text"
+                      placeholder="Tamanhos (ex: P, M, G)"
+                      value={f.sizes}
+                      onChange={e => setF({ ...f, sizes: e.target.value })}
+                    />
+
+                    <input
+                      type="text"
+                      placeholder="Guia de medidas (opcional)"
+                      value={f.sizeGuide}
+                      onChange={e =>
+                        setF({ ...f, sizeGuide: e.target.value })
+                      }
+                    />
+                  </div>
+
+                  <textarea
+                    placeholder="Descrição do produto"
+                    value={f.description}
+                    onChange={e =>
+                      setF({ ...f, description: e.target.value })
+                    }
+                    rows={3}
+                    style={{ width: '100%', marginTop: 12 }}
+                  />
+
+                  <div style={{ marginTop: 12 }}>
+                    <label>
+                      Fotos do produto (até {MAX_IMAGES}):{' '}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        disabled={uploading}
+                        onChange={e => uploadImages(e.target.files)}
+                      />
+                    </label>
+
+                    {galleryImages.length > 0 && (
+                      <div
+                        style={{
+                          display: 'flex',
+                          gap: 10,
+                          flexWrap: 'wrap',
+                          marginTop: 10,
+                        }}
+                      >
+                        {galleryImages.map((url, idx) => (
+                          <div
+                            key={`${url}-${idx}`}
+                            style={{
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              gap: 4,
+                            }}
+                          >
+                            <img
+                              src={url}
+                              alt={`Foto ${idx + 1}`}
+                              style={{
+                                width: 64,
+                                height: 80,
+                                objectFit: 'cover',
+                                borderRadius: 6,
+                              }}
+                            />
+                            <button
+                              type="button"
+                              className="ghost"
+                              onClick={() => removeImage(idx)}
+                            >
+                              Remover
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {totalCombinations > 0 && (
+                    <div style={{ marginTop: 16 }}>
+                      <h4>
+                        Estoque por variação ({totalCombinations}{' '}
+                        combinações)
+                      </h4>
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns:
+                            'repeat(auto-fit, minmax(160px, 1fr))',
+                          gap: 10,
+                          marginTop: 8,
+                        }}
+                      >
+                        {parsedColors.map(color =>
+                          parsedSizes.map(size => {
+                            const key = stockKey(color.name, size)
+                            return (
+                              <label key={key}>
+                                {color.name} / {size}
+                                <input
+                                  type="number"
+                                  min={0}
+                                  value={f.stock[key] ?? '0'}
+                                  onChange={e =>
+                                    updateStock(key, e.target.value)
+                                  }
+                                />
+                              </label>
+                            )
+                          })
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  <div style={{ marginTop: 16, display: 'flex', gap: 10 }}>
+                    <button
+                      type="button"
+                      className="solar-button"
+                      disabled={uploading}
+                      onClick={submit}
+                    >
+                      {f.id ? 'Salvar alterações' : 'Cadastrar produto'}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="ghost"
+                      onClick={() => {
+                        setF(empty)
+                        setFormOpen(false)
+                      }}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="admin-content-card">
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: 12,
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    marginBottom: 16,
+                  }}
+                >
+                  <input
+                    type="text"
+                    placeholder="Buscar produto ou categoria..."
+                    value={productSearch}
+                    onChange={e => setProductSearch(e.target.value)}
+                  />
+
+                  <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <input
+                      type="checkbox"
+                      checked={onlyLowStock}
+                      onChange={e => setOnlyLowStock(e.target.checked)}
+                    />
+                    Apenas estoque baixo (≤ 5)
+                  </label>
+                </div>
+
+                {filteredProducts.length === 0 ? (
+                  <div className="admin-empty-state">
+                    Nenhum produto encontrado.
+                  </div>
+                ) : (
+                  <div className="admin-table-wrap">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Produto</th>
+                          <th>Categoria</th>
+                          <th>Preço</th>
+                          <th>Estoque</th>
+                          <th>Ações</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredProducts.map(product => (
+                          <tr key={product.id}>
+                            <td>
+                              <strong>{product.name}</strong>
+                            </td>
+                            <td>{product.category || 'Sem categoria'}</td>
+                            <td>{brl(Number(product.price || 0))}</td>
+                            <td>{getProductStockTotal(product)}</td>
+                            <td style={{ display: 'flex', gap: 8 }}>
+                              <button
+                                type="button"
+                                className="ghost"
+                                onClick={() => edit(product)}
+                              >
+                                Editar
+                              </button>
+                              <button
+                                type="button"
+                                className="ghost"
+                                onClick={() => removeProduct(product.id)}
+                              >
+                                Excluir
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
           {/* ARARA INICIAL */}
           {activeTab === 'arara-inicial' && (
             <div className="admin-content-card">
               <div className="admin-section-heading">
                 <div>
-                  <span className="solar-highlight">
-                    SOLAR MOVE
-                  </span>
+                  <span className="solar-highlight">SOLAR MOVE</span>
                   <h2>Arara inicial</h2>
                   <p>
                     Adicione, edite ou remova os looks exibidos no banner inicial da loja.
@@ -1315,6 +1893,136 @@ export default function Admin({ onBackToStore }: AdminProps) {
 
               <HeroLooksManager />
             </div>
+          )}
+
+          {/* CLIENTES */}
+          {activeTab === 'clientes' && (
+            <div className="admin-content-card">
+              <div className="admin-section-heading">
+                <div>
+                  <span className="solar-highlight">SOLAR MOVE</span>
+                  <h2>Clientes</h2>
+                  <p>Consulte os clientes cadastrados e o histórico de compras.</p>
+                </div>
+              </div>
+
+              <AdminCustomers />
+            </div>
+          )}
+
+          {/* RELATÓRIOS */}
+          {activeTab === 'relatorios' && (
+            <>
+              <div className="admin-page-heading">
+                <div>
+                  <span className="solar-highlight">SOLAR MOVE</span>
+                  <h2>Relatórios</h2>
+                  <p>
+                    Resumo de fluxo de caixa, despesas por categoria e estoque atual.
+                  </p>
+                </div>
+              </div>
+
+              <div className="admin-content-card">
+                <h3>Fluxo de caixa</h3>
+                <div className="admin-metric-grid" style={{ marginTop: 12 }}>
+                  <article className="admin-metric-card">
+                    <span>Entradas totais</span>
+                    <strong>{brl(totalFinanceIncome)}</strong>
+                    <small>
+                      {Math.round(
+                        (totalFinanceIncome / maxCashflowValue) * 100
+                      )}
+                      % da escala
+                    </small>
+                  </article>
+                  <article className="admin-metric-card">
+                    <span>Saídas totais</span>
+                    <strong>{brl(manualExpenses)}</strong>
+                    <small>
+                      {Math.round((manualExpenses / maxCashflowValue) * 100)}%
+                      da escala
+                    </small>
+                  </article>
+                  <article className="admin-metric-card">
+                    <span>Saldo líquido</span>
+                    <strong>{brl(netFinanceBalance)}</strong>
+                    <small>
+                      {Math.round(
+                        (Math.abs(netFinanceBalance) / maxCashflowValue) * 100
+                      )}
+                      % da escala
+                    </small>
+                  </article>
+                </div>
+              </div>
+
+              <div className="admin-content-card">
+                <h3>Saídas por categoria</h3>
+                {expensesByCategory.length === 0 ? (
+                  <div className="admin-empty-state">
+                    Nenhuma saída registrada até o momento.
+                  </div>
+                ) : (
+                  <div className="admin-table-wrap">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Categoria</th>
+                          <th>Total gasto</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {expensesByCategory.map(item => (
+                          <tr key={item.category}>
+                            <td>{item.label}</td>
+                            <td>
+                              <strong>{brl(item.amount)}</strong>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              <div className="admin-content-card">
+                <h3>Estoque por produto</h3>
+                {stockChartItems.length === 0 ? (
+                  <div className="admin-empty-state">
+                    Nenhum produto cadastrado.
+                  </div>
+                ) : (
+                  <div className="admin-table-wrap">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Produto</th>
+                          <th>Categoria</th>
+                          <th>Unidades</th>
+                          <th>Nível relativo</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {stockChartItems.map(item => (
+                          <tr key={item.id}>
+                            <td>
+                              <strong>{item.name}</strong>
+                            </td>
+                            <td>{item.category}</td>
+                            <td>{item.qty}</td>
+                            <td>
+                              {Math.round((item.qty / maxStockItem) * 100)}%
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </>
           )}
         </section>
       </div>
