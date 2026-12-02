@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { apiRequest } from '../services/api' // ajuste o caminho se seu api.ts estiver em outra pasta
+import { apiRequest } from '../services/api'
 import { brl } from '../store'
 import React from 'react'
 
@@ -25,6 +25,15 @@ export default function AdminCustomers() {
   const [error, setError] = useState('')
   const [selected, setSelected] = useState<Customer | null>(null)
   const [search, setSearch] = useState('')
+
+  // Estado de edição do cliente
+  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null)
+  const [editName, setEditName] = useState('')
+  const [editEmail, setEditEmail] = useState('')
+  const [editPhone, setEditPhone] = useState('')
+  const [savingEdit, setSavingEdit] = useState(false)
+  const [editError, setEditError] = useState('')
+  const [feedbackMessage, setFeedbackMessage] = useState('')
 
   useEffect(() => {
     let active = true
@@ -80,6 +89,109 @@ export default function AdminCustomers() {
     })
   }, [customers, search])
 
+  const startEditing = (customer: Customer) => {
+    setEditingCustomer(customer)
+    setEditName(customer.name || '')
+    setEditEmail(customer.email || '')
+    setEditPhone(customer.phone || '')
+    setEditError('')
+    setFeedbackMessage('')
+  }
+
+  const cancelEditing = () => {
+    setEditingCustomer(null)
+    setEditName('')
+    setEditEmail('')
+    setEditPhone('')
+    setEditError('')
+  }
+
+  const handleSaveCustomer = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editingCustomer) return
+
+    const cleanName = editName.trim()
+    const cleanEmail = editEmail.trim().toLowerCase()
+    const cleanPhone = editPhone.trim()
+
+    if (!cleanName) {
+      setEditError('Informe o nome da cliente.')
+      return
+    }
+
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setEditError('Informe um e-mail válido.')
+      return
+    }
+
+    setSavingEdit(true)
+    setEditError('')
+    setFeedbackMessage('')
+
+    try {
+      const updatedResponse = await apiRequest(
+        `/users/${editingCustomer.id}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            name: cleanName,
+            email: cleanEmail,
+            phone: cleanPhone || null,
+          }),
+        },
+        'admin'
+      )
+
+      const updatedUser =
+        updatedResponse?.data && typeof updatedResponse.data === 'object'
+          ? updatedResponse.data
+          : updatedResponse
+
+      setCustomers(prev =>
+        prev.map(item =>
+          String(item.id) === String(editingCustomer.id)
+            ? {
+                ...item,
+                name: updatedUser?.name ?? cleanName,
+                email: updatedUser?.email ?? cleanEmail,
+                phone:
+                  updatedUser?.phone !== undefined
+                    ? updatedUser.phone
+                    : cleanPhone || null,
+              }
+            : item
+        )
+      )
+
+      if (selected && String(selected.id) === String(editingCustomer.id)) {
+        setSelected(prev =>
+          prev
+            ? {
+                ...prev,
+                name: updatedUser?.name ?? cleanName,
+                email: updatedUser?.email ?? cleanEmail,
+                phone:
+                  updatedUser?.phone !== undefined
+                    ? updatedUser.phone
+                    : cleanPhone || null,
+              }
+            : null
+        )
+      }
+
+      setFeedbackMessage('Dados da cliente atualizados com sucesso!')
+      cancelEditing()
+    } catch (err) {
+      setEditError(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível atualizar os dados da cliente.'
+      )
+    } finally {
+      setSavingEdit(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="admin-content-card">
@@ -117,6 +229,89 @@ export default function AdminCustomers() {
           </p>
         </div>
       </div>
+
+      {feedbackMessage && (
+        <div className="admin-content-card">
+          <div className="admin-finance-positive">{feedbackMessage}</div>
+        </div>
+      )}
+
+      {editingCustomer && (
+        <div className="admin-content-card">
+          <div className="admin-section-heading">
+            <h3>Editar cadastro — {editingCustomer.name}</h3>
+            <button
+              type="button"
+              className="ghost"
+              onClick={cancelEditing}
+              disabled={savingEdit}
+            >
+              Cancelar
+            </button>
+          </div>
+
+          <form
+            onSubmit={handleSaveCustomer}
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: 14,
+              marginTop: 14,
+              alignItems: 'end',
+            }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label style={{ fontSize: 12, fontWeight: 600 }}>Nome</label>
+              <input
+                type="text"
+                value={editName}
+                onChange={e => setEditName(e.target.value)}
+                placeholder="Nome completo"
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label style={{ fontSize: 12, fontWeight: 600 }}>E-mail</label>
+              <input
+                type="email"
+                value={editEmail}
+                onChange={e => setEditEmail(e.target.value)}
+                placeholder="cliente@email.com"
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label style={{ fontSize: 12, fontWeight: 600 }}>Telefone</label>
+              <input
+                type="text"
+                value={editPhone}
+                onChange={e => setEditPhone(e.target.value)}
+                placeholder="(21) 99999-9999"
+              />
+            </div>
+
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button
+                type="submit"
+                className="solar-button"
+                disabled={savingEdit}
+                style={{ minHeight: 42 }}
+              >
+                {savingEdit ? 'Salvando...' : 'Salvar alterações'}
+              </button>
+            </div>
+          </form>
+
+          {editError && (
+            <p
+              className="admin-finance-negative"
+              style={{ marginTop: 12, marginBottom: 0 }}
+            >
+              {editError}
+            </p>
+          )}
+        </div>
+      )}
 
       {customers.length === 0 ? (
         <div className="admin-content-card">
@@ -168,7 +363,7 @@ export default function AdminCustomers() {
                     <th>Cadastro</th>
                     <th>Pedidos</th>
                     <th>Total gasto</th>
-                    <th>Histórico</th>
+                    <th>Ações</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -200,13 +395,22 @@ export default function AdminCustomers() {
                           <strong>{brl(totalSpent)}</strong>
                         </td>
                         <td>
-                          <button
-                            type="button"
-                            className="ghost"
-                            onClick={() => setSelected(customer)}
-                          >
-                            Ver pedidos
-                          </button>
+                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                            <button
+                              type="button"
+                              className="ghost"
+                              onClick={() => startEditing(customer)}
+                            >
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              className="ghost"
+                              onClick={() => setSelected(customer)}
+                            >
+                              Ver pedidos
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     )
