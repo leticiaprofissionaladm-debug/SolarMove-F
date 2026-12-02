@@ -1,12 +1,31 @@
 import { apiRequest } from './api'
 
+export type ShippingMethod = 'motoboy' | 'sedex'
+
+export type ShippingOption = {
+  id: ShippingMethod
+  label: string
+  price: number
+  deliveryDays: string
+  note: string
+}
+
+export type ShippingQuoteResponse = {
+  originCep: string
+  destinationCep: string
+  totalWeightKg: number
+  options: ShippingOption[]
+}
+
 export type CreateOrderData = {
   items: {
     productId: string
     quantity: number
     color?: string
     size?: string
+    weightKg?: number
   }[]
+  shippingMethod?: ShippingMethod
   shipping?: number
   shippingAddress?: {
     recipient?: string
@@ -33,6 +52,7 @@ export type ApiOrder = {
   paymentStatus: string
   subtotal: number | string
   shipping: number | string
+  shippingMethod?: ShippingMethod | null
   total: number | string
   customerName: string
   customerEmail: string
@@ -59,6 +79,20 @@ export type ApiOrder = {
     email: string
     phone?: string | null
   }
+}
+
+export async function quoteShipping(payload: {
+  cep: string
+  items?: { quantity?: number; weightKg?: number }[]
+}) {
+  return apiRequest(
+    '/shipping/quote',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+    'customer',
+  ) as Promise<ShippingQuoteResponse>
 }
 
 export async function createOrder(data: CreateOrderData) {

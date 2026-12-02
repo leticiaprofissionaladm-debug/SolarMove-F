@@ -33,6 +33,7 @@ import {
   updateOrderStatus as updateOrderStatusApi,
   updatePaymentStatus as updatePaymentStatusApi,
   deleteOrder as deleteOrderApi,
+  type ShippingMethod,
   type ApiOrder,
 } from './services/orders'
 
@@ -284,7 +285,10 @@ type Ctx = {
   toggleFav: (id: string) => void
 
   orders: Order[]
-  placeOrder: (customer: OrderCustomer) => Promise<Order | null>
+  placeOrder: (
+    customer: OrderCustomer,
+    shippingMethod?: ShippingMethod,
+  ) => Promise<Order | null>
   loadMyOrders: () => Promise<void>
   loadAllOrders: () => Promise<void>
   updateOrderStatus: (id: string, status: OrderStatus) => Promise<boolean>
@@ -755,7 +759,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
 
     // ===== ENVIAR PEDIDO PARA O BACKEND (MYSQL) =====
-    placeOrder: async customerData => {
+    placeOrder: async (customerData, shippingMethod) => {
       if (cart.length === 0) {
         alert('Sua sacola está vazia.')
         return null
@@ -770,6 +774,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       const created = await createOrderApi({
         items: payloadItems,
+        ...(shippingMethod ? { shippingMethod } : {}),
         ...(customerData.cpf
           ? { customerCpf: customerData.cpf, cpf: customerData.cpf }
           : {}),
@@ -789,7 +794,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           state: customerData.state,
           reference: customerData.reference,
         },
-      } as Parameters<typeof createOrderApi>[0])
+      })
 
       const mappedOrder = mapApiOrderToOrder(created, customerData)
       setOrders(prev => [mappedOrder, ...prev])

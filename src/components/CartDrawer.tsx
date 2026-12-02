@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import { useStore, brl, WHATSAPP } from '../store'
+import {
+  quoteShipping,
+  type ShippingMethod,
+  type ShippingOption,
+} from '../services/orders'
 import './CartDrawer.css'
+
 type PicPayMethod = 'Pix' | 'Cartão de crédito' | 'Cartão de débito'
 
 const PIX_KEY = '21970477166'
@@ -78,6 +84,13 @@ export default function CartDrawer({
   const [loadingCep, setLoadingCep] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
+  const [shippingOptions, setShippingOptions] = useState<ShippingOption[]>([])
+  const [selectedShippingMethod, setSelectedShippingMethod] =
+    useState<ShippingMethod | null>(null)
+  const [shippingWeightKg, setShippingWeightKg] = useState<number | null>(null)
+  const [shippingError, setShippingError] = useState('')
+  const [loadingShipping, setLoadingShipping] = useState(false)
+
   const safeCart = cart ?? []
   const safeProducts = products ?? []
 
@@ -131,10 +144,84 @@ export default function CartDrawer({
     return [{ ...c, idx, p, thumbSrc }]
   })
 
-  const total = lines.reduce(
+  const itemsTotal = lines.reduce(
     (sum, item) => sum + item.p.price * item.qty,
     0
   )
+
+  const selectedShippingOption =
+    shippingOptions.find(opt => opt.id === selectedShippingMethod) ?? null
+
+  const shippingPrice = selectedShippingOption?.price ?? 0
+  const grandTotal = itemsTotal + shippingPrice
+
+  const resetShippingQuote = () => {
+    setShippingOptions([])
+    setSelectedShippingMethod(null)
+    setShippingWeightKg(null)
+    setShippingError('')
+    setLoadingShipping(false)
+  }
+
+  const fetchShippingQuote = async (digits: string) => {
+    if (digits.length !== 8 || lines.length === 0) {
+      resetShippingQuote()
+      return
+    }
+
+    setLoadingShipping(true)
+    setShippingError('')
+
+    try {
+      const quote = await quoteShipping({
+        cep: digits,
+        items: lines.map(item => ({
+          quantity: item.qty,
+        })),
+      })
+
+      const options = quote.options ?? []
+      setShippingOptions(options)
+      setShippingWeightKg(
+        typeof quote.totalWeightKg === 'number' ? quote.totalWeightKg : null
+      )
+
+      if (options.length === 0) {
+        setSelectedShippingMethod(null)
+        setShippingError('Nenhuma opção de entrega disponível para este CEP.')
+        return
+      }
+
+      setSelectedShippingMethod(prev => {
+        if (prev && options.some(opt => opt.id === prev)) {
+          return prev
+        }
+        return options[0].id
+      })
+    } catch (error) {
+      setShippingOptions([])
+      setSelectedShippingMethod(null)
+      setShippingWeightKg(null)
+      setShippingError(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível calcular o frete para este CEP.'
+      )
+    } finally {
+      setLoadingShipping(false)
+    }
+  }
+
+  useEffect(() => {
+    const digits = customer.cep.replace(/\D/g, '')
+    if (digits.length !== 8) {
+      resetShippingQuote()
+      return
+    }
+
+    fetchShippingQuote(digits)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lines.length, safeCart.map(i => `${i.productId}:${i.qty}`).join('|')])
 
   const updateCustomer = (
     field: keyof typeof customer,
@@ -159,8 +246,11 @@ export default function CartDrawer({
 
     if (digits.length !== 8) {
       setLoadingCep(false)
+      resetShippingQuote()
       return
     }
+
+    fetchShippingQuote(digits)
 
     setLoadingCep(true)
     setCepStatus('Buscando endereço...')
@@ -212,13 +302,19 @@ export default function CartDrawer({
     customer.number.trim() !== '' &&
     customer.neighborhood.trim() !== '' &&
     customer.city.trim() !== '' &&
-    customer.state.trim() !== ''
+    customer.state.trim() !== '' &&
+    !loadingShipping &&
+    (shippingOptions.length === 0 || Boolean(selectedShippingMethod))
 
   const buildWhatsappUrl = (orderCode: string) => {
     const paymentText =
       paymentMethod === 'Cartão de crédito'
         ? `PicPay (Cartão de crédito - ${installments})`
         : `PicPay (${paymentMethod})`
+
+    const shippingText = selectedShippingOption
+      ? `${selectedShippingOption.label} — ${brl(selectedShippingOption.price)} (${selectedShippingOption.deliveryDays})`
+      : 'A confirmar'
 
     const text =
       'Olá! Vim pelo site da Solar Move e gostaria de finalizar meu pedido.\n\n' +
@@ -244,7 +340,9 @@ export default function CartDrawer({
             `  Subtotal: ${brl(item.p.price * item.qty)}`
         )
         .join('\n\n') +
-      `\n\n*Total dos produtos: ${brl(total)}*\n` +
+      `\n\n*Produtos: ${brl(itemsTotal)}*\n` +
+      `*Frete: ${shippingText}*\n` +
+      `*Total estimado: ${brl(grandTotal)}*\n` +
       `*Pagamento: ${paymentText}*\n` +
       `Chave Pix da loja: ${PIX_KEY}\n\n` +
       'Gostaria de confirmar a disponibilidade, o frete e receber as instruções para pagar pelo PicPay.'
@@ -259,6 +357,7 @@ export default function CartDrawer({
       !formIsValid ||
       lines.length === 0 ||
       loadingCep ||
+      loadingShipping ||
       submitting
     ) {
       return
@@ -267,10 +366,13 @@ export default function CartDrawer({
     setSubmitting(true)
 
     try {
-      const order = await placeOrder({
-        ...customer,
-        cpf: cpfDigits,
-      })
+      const order = await placeOrder(
+        {
+          ...customer,
+          cpf: cpfDigits,
+        },
+        selectedShippingMethod ?? undefined,
+      )
 
       if (!order) {
         return
@@ -401,8 +503,20 @@ export default function CartDrawer({
             </div>
 
             <div className="d-total">
-              <span>Total dos produtos</span>
-              <b>{brl(total)}</b>
+              <span>Produtos</span>
+              <b>{brl(itemsTotal)}</b>
+            </div>
+
+            {selectedShippingOption && (
+              <div className="d-total">
+                <span>Frete ({selectedShippingOption.id === 'motoboy' ? 'Motoboy' : 'SEDEX'})</span>
+                <b>{brl(shippingPrice)}</b>
+              </div>
+            )}
+
+            <div className="d-total">
+              <span>Total estimado</span>
+              <b>{brl(grandTotal)}</b>
             </div>
 
             <div className="checkout-info">
@@ -505,6 +619,54 @@ export default function CartDrawer({
                   {loadingCep && '⌛ '}
                   {cepStatus}
                 </p>
+              )}
+
+              {loadingShipping && (
+                <p className="cep-status loading" role="status">
+                  ⌛ Calculando opções de frete...
+                </p>
+              )}
+
+              {shippingError && !loadingShipping && (
+                <p className="cep-status error" role="status">
+                  {shippingError}
+                </p>
+              )}
+
+              {shippingOptions.length > 0 && (
+                <div className="shipping-options">
+                  <h4>
+                    Opções de entrega
+                    {shippingWeightKg !== null
+                      ? ` (${shippingWeightKg} kg)`
+                      : ''}
+                  </h4>
+
+                  {shippingOptions.map(option => {
+                    const checked = selectedShippingMethod === option.id
+                    return (
+                      <label
+                        key={option.id}
+                        className={`shipping-option ${checked ? 'selected' : ''}`}
+                      >
+                        <input
+                          type="radio"
+                          name="shippingMethod"
+                          value={option.id}
+                          checked={checked}
+                          onChange={() => setSelectedShippingMethod(option.id)}
+                        />
+                        <div>
+                          <b>
+                            {option.label} — {brl(option.price)}
+                          </b>
+                          <small>{option.deliveryDays}</small>
+                          {option.note && <p>{option.note}</p>}
+                        </div>
+                      </label>
+                    )
+                  })}
+                </div>
               )}
 
               <label>
@@ -655,6 +817,7 @@ export default function CartDrawer({
                 disabled={
                   !formIsValid ||
                   loadingCep ||
+                  loadingShipping ||
                   lines.length === 0 ||
                   submitting
                 }
@@ -678,3 +841,4 @@ export default function CartDrawer({
     </>
   )
 }
+
