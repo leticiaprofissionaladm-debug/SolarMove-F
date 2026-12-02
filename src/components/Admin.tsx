@@ -1711,6 +1711,15 @@ export default function Admin({ onBackToStore }: AdminProps) {
                             </span>
                           </div>
 
+                          {order.customer.cpf && (
+                            <div className="admin-order-info">
+                              <small>CPF</small>
+                              <span>
+                                {order.customer.cpf}
+                              </span>
+                            </div>
+                          )}
+
                           <div className="admin-order-info">
                             <small>Telefone</small>
                             <span>
@@ -1728,28 +1737,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
                                 : ''}
                             </span>
                           </div>
-                          <div className="admin-order-info">
-                            <small>Nome</small>
-                            <span>
-                              {order.customer.name}
-                            </span>
-                          </div>
 
-                          {order.customer.cpf && (
-                            <div className="admin-order-info">
-                              <small>CPF</small>
-                              <span>
-                                {order.customer.cpf}
-                              </span>
-                            </div>
-                          )}
-
-                          <div className="admin-order-info">
-                            <small>Telefone</small>
-                            <span>
-                              {order.customer.phone}
-                            </span>
-                          </div>
                           <div className="admin-order-info">
                             <small>Bairro</small>
                             <span>

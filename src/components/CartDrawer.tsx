@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { useStore, brl, WHATSAPP } from '../store'
 
+type PicPayMethod = 'Pix' | 'Cartão de crédito' | 'Cartão de débito'
+
 function formatCpf(value: string): string {
   const digits = value.replace(/\D/g, '').slice(0, 11)
   return digits
@@ -64,6 +66,7 @@ export default function CartDrawer({
     reference: '',
   })
 
+  const [paymentMethod, setPaymentMethod] = useState<PicPayMethod>('Pix')
   const [cepStatus, setCepStatus] = useState('')
   const [loadingCep, setLoadingCep] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -229,8 +232,9 @@ export default function CartDrawer({
             `  Subtotal: ${brl(item.p.price * item.qty)}`
         )
         .join('\n\n') +
-      `\n\n*Total dos produtos: ${brl(total)}*\n\n` +
-      'Gostaria de confirmar a disponibilidade e receber as informações de pagamento pelo PagBank e entrega.'
+      `\n\n*Total dos produtos: ${brl(total)}*\n` +
+      `*Pagamento: PicPay (${paymentMethod})*\n\n` +
+      'Gostaria de confirmar a disponibilidade, o frete e receber as instruções para pagar pelo PicPay.'
 
     return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`
   }
@@ -259,7 +263,7 @@ export default function CartDrawer({
         return
       }
 
-      const whatsappUrl = buildWhatsappUrl(order.id)
+      const whatsappUrl = buildWhatsappUrl(order.code || order.id)
 
       window.open(
         whatsappUrl,
@@ -594,11 +598,27 @@ export default function CartDrawer({
               </label>
 
               <div className="checkout-payment">
-                <strong>Pagamento pelo PagBank</strong>
+                <strong>Pagamento via PicPay</strong>
+
+                <label>
+                  Como prefere pagar no PicPay?
+                  <select
+                    value={paymentMethod}
+                    onChange={e =>
+                      setPaymentMethod(e.target.value as PicPayMethod)
+                    }
+                  >
+                    <option value="Pix">Pix (pelo banco ou PicPay)</option>
+                    <option value="Cartão de crédito">Cartão de crédito</option>
+                    <option value="Cartão de débito">Cartão de débito</option>
+                  </select>
+                </label>
 
                 <p>
-                  O pagamento e a entrega serão combinados
-                  diretamente com a loja pelo WhatsApp.
+                  Ao enviar pelo WhatsApp, a loja confirma a
+                  disponibilidade e o frete e envia as instruções de
+                  pagamento via PicPay (você pode pagar usando seu banco
+                  ou PicPay).
                 </p>
               </div>
 
