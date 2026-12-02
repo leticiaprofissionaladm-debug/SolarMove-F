@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useStore, brl, WHATSAPP } from '../store'
-
+import './CartDrawer.css'
 type PicPayMethod = 'Pix' | 'Cartão de crédito' | 'Cartão de débito'
 
 const PIX_KEY = '21970477166'
@@ -36,6 +36,10 @@ function isValidCpf(value: string): boolean {
   return check2 === Number(digits[10])
 }
 
+function cleanColor(color: string): string {
+  return color.split(/[;:#]/)[0].trim()
+}
+
 export default function CartDrawer({
   open,
   onClose,
@@ -69,6 +73,7 @@ export default function CartDrawer({
   })
 
   const [paymentMethod, setPaymentMethod] = useState<PicPayMethod>('Pix')
+  const [installments, setInstallments] = useState('1x')
   const [cepStatus, setCepStatus] = useState('')
   const [loadingCep, setLoadingCep] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -210,6 +215,11 @@ export default function CartDrawer({
     customer.state.trim() !== ''
 
   const buildWhatsappUrl = (orderCode: string) => {
+    const paymentText =
+      paymentMethod === 'Cartão de crédito'
+        ? `PicPay (Cartão de crédito - ${installments})`
+        : `PicPay (${paymentMethod})`
+
     const text =
       'Olá! Vim pelo site da Solar Move e gostaria de finalizar meu pedido.\n\n' +
       `*CÓDIGO DO PEDIDO: ${orderCode}*\n\n` +
@@ -229,13 +239,13 @@ export default function CartDrawer({
         .map(
           item =>
             `• ${item.qty}x ${item.p.name}\n` +
-            `  Cor: ${item.color}\n` +
+            `  Cor: ${cleanColor(item.color)}\n` +
             `  Tamanho: ${item.size}\n` +
             `  Subtotal: ${brl(item.p.price * item.qty)}`
         )
         .join('\n\n') +
       `\n\n*Total dos produtos: ${brl(total)}*\n` +
-      `*Pagamento: PicPay (${paymentMethod})*\n` +
+      `*Pagamento: ${paymentText}*\n` +
       `Chave Pix da loja: ${PIX_KEY}\n\n` +
       'Gostaria de confirmar a disponibilidade, o frete e receber as instruções para pagar pelo PicPay.'
 
@@ -355,7 +365,7 @@ export default function CartDrawer({
                     <b>{item.p.name}</b>
 
                     <small>
-                      {item.color} · {item.size}
+                      {cleanColor(item.color)} · {item.size}
                     </small>
 
                     <div className="qty">
@@ -617,6 +627,20 @@ export default function CartDrawer({
                   </select>
                 </label>
 
+                {paymentMethod === 'Cartão de crédito' && (
+                  <label>
+                    Parcelamento (a confirmar na cobrança do PicPay)
+                    <select
+                      value={installments}
+                      onChange={e => setInstallments(e.target.value)}
+                    >
+                      <option value="1x">1x (à vista)</option>
+                      <option value="2x">2x</option>
+                      <option value="3x">3x</option>
+                    </select>
+                  </label>
+                )}
+
                 <p>
                   Chave Pix da loja: <strong>{PIX_KEY}</strong>. Ao enviar
                   pelo WhatsApp, a loja confirma a disponibilidade e o frete
@@ -654,4 +678,3 @@ export default function CartDrawer({
     </>
   )
 }
-
