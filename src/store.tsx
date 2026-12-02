@@ -19,6 +19,7 @@ import {
   createProduct,
   updateProduct,
   deleteProduct,
+  createProductReview,
 } from './services/products'
 
 import type { ProductPayload } from './services/products'
@@ -49,6 +50,7 @@ export type Color = {
 }
 
 export type Review = {
+  id?: string
   name: string
   rating: number
   text: string
@@ -266,7 +268,7 @@ type Ctx = {
   refreshProducts: () => Promise<void>
   saveProduct: (p: Product, categoryId: string) => Promise<boolean>
   removeProduct: (id: string) => Promise<boolean>
-  addReview: (id: string, r: Review) => void
+  addReview: (id: string, r: Review) => Promise<boolean>
 
   cart: CartItem[]
   addToCart: (i: CartItem) => void
@@ -593,14 +595,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
     },
 
-    addReview: (id, r) => {
-      setProducts(list =>
-        list.map(p =>
-          p.id === id
-            ? { ...p, reviews: [r, ...p.reviews] }
-            : p
+    // ===== PUBLICAR AVALIAÇÃO NO BACKEND (MYSQL) =====
+    addReview: async (id, r) => {
+      try {
+        await createProductReview(id, {
+          name: r.name,
+          rating: r.rating,
+          text: r.text,
+          date: r.date,
+        })
+        await refreshProducts()
+        return true
+      } catch (error) {
+        console.error('Erro ao salvar comentário:', error)
+        alert(
+          error instanceof Error
+            ? error.message
+            : 'Não foi possível publicar o comentário.'
         )
-      )
+        return false
+      }
     },
 
     addToCart: i => {

@@ -1,6 +1,5 @@
-
 import { apiRequest } from './api'
-import type { Product } from '../store'
+import type { Product, Review } from '../store'
 
 const API_URL =
   import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
@@ -20,6 +19,13 @@ export type ProductPayload = {
     size: string
     quantity: number
   }[]
+}
+
+export type CreateProductReviewPayload = {
+  name: string
+  rating: number
+  text: string
+  date?: string
 }
 
 type UploadResponse = {
@@ -78,5 +84,15 @@ export async function updateProduct(
 export async function deleteProduct(id: string) {
   return apiRequest(`/products/${id}`, {
     method: 'DELETE',
+  })
+}
+
+export async function createProductReview(
+  productId: string,
+  payload: CreateProductReviewPayload,
+): Promise<{ message: string; review: Review }> {
+  return apiRequest(`/products/${productId}/reviews`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
   })
 }
