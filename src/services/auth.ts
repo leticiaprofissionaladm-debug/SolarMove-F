@@ -98,8 +98,12 @@ export async function customerLogin(email: string, password: string) {
   return user
 }
 
+export async function getCurrentUser() {
+  return apiRequest('/auth/me', {}, 'auto') as Promise<AuthUser>
+}
+
 export async function getCurrentCustomer() {
-  return apiRequest('/auth/me', {}, 'customer') as Promise<AuthUser>
+  return apiRequest('/auth/me', {}, 'auto') as Promise<AuthUser>
 }
 
 export function customerLogout() {
