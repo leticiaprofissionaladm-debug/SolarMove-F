@@ -50,7 +50,7 @@
 }
 
 .admin p {
-  color: #6B6859;
+  color: #464438;
   font-size: 14px;
   line-height: 1.6;
 }
@@ -58,7 +58,7 @@
 .solar-highlight {
   display: inline-block;
   margin-bottom: 6px;
-  color: #A58A54;
+  color: #665127;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 2.2px;
@@ -213,7 +213,7 @@
 .admin-sidebar-brand small {
   display: block;
   margin-top: 4px;
-  color: #C5A467;
+  color: #E2C98D;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 2.2px;
@@ -223,7 +223,7 @@
 .admin-sidebar-label {
   display: block;
   margin: 22px 12px 10px;
-  color: rgba(243, 239, 230, 0.55);
+  color: rgba(243, 239, 230, 0.72);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.8px;
@@ -246,7 +246,7 @@
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
-  color: rgba(243, 239, 230, 0.82);
+  color: rgba(243, 239, 230, 0.86);
   font-family: inherit;
   font-size: 13.5px;
   font-weight: 500;
@@ -275,8 +275,8 @@
   height: 22px;
   padding: 0 7px;
   border-radius: 99px;
-  background: rgba(197, 164, 103, 0.2);
-  color: #C5A467;
+  background: rgba(197, 164, 103, 0.22);
+  color: #E2C98D;
   font-size: 11px;
   font-weight: 700;
   flex-shrink: 0;
@@ -307,7 +307,7 @@
   border: 1px solid rgba(197, 164, 103, 0.45);
   border-radius: 8px;
   background: transparent;
-  color: #C5A467;
+  color: #E2C98D;
   font-size: 12.5px;
   font-weight: 600;
   text-decoration: none;
@@ -378,7 +378,7 @@
 .admin-metric-card span {
   display: block;
   margin-bottom: 10px;
-  color: #6B6859;
+  color: #464438;
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -396,7 +396,7 @@
 .admin-metric-card small {
   display: block;
   margin-top: 10px;
-  color: #8C8878;
+  color: #464438;
   font-size: 11.5px;
   line-height: 1.4;
 }
@@ -445,7 +445,7 @@
   border: 1px dashed #DCD4C0;
   border-radius: 8px;
   background: #FAF8F3;
-  color: #7D7969;
+  color: #464438;
   text-align: center;
   font-size: 13.5px;
   line-height: 1.6;
@@ -477,7 +477,7 @@
 
 .admin-table th {
   background: #FAF8F3;
-  color: #6B6859;
+  color: #464438;
   font-size: 11.5px;
   font-weight: 700;
   text-transform: uppercase;
@@ -534,7 +534,7 @@
   border: 1px solid #D5CCB8;
   border-radius: 99px;
   background: #FAF8F3;
-  color: #6B6859;
+  color: #464438;
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -577,7 +577,7 @@
 }
 
 .admin-finance-row span {
-  color: #4B4F38;
+  color: #464438;
   font-size: 13.5px;
 }
 
@@ -591,7 +591,7 @@
 }
 
 .admin-finance-negative {
-  color: #A14E42 !important;
+  color: #8F3B30 !important;
 }
 
 /* =========================================
@@ -645,7 +645,7 @@
 
 .admin input::placeholder,
 .admin textarea::placeholder {
-  color: #A5A090;
+  color: #6B6859;
 }
 
 .admin textarea {
@@ -735,7 +735,7 @@
 
 .stock-field label {
   margin: 0;
-  color: #6B6859;
+  color: #464438;
   font-size: 12px;
   text-align: center;
 }
@@ -772,7 +772,7 @@
   padding: 3px 8px;
   border-radius: 4px;
   background: #2E3514;
-  color: #C5A467;
+  color: #E2C98D;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.5px;
@@ -785,7 +785,7 @@
   border: none;
   border-top: 1px solid #E2DBC9;
   background: #FFFFFF;
-  color: #A14E42;
+  color: #8F3B30;
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -800,7 +800,7 @@
 .admin-gallery-editor small {
   display: block;
   margin-top: 6px;
-  color: #7D7969;
+  color: #464438;
   font-size: 12px;
 }
 
@@ -871,7 +871,7 @@
 .admin-product-info small {
   display: block;
   margin-top: 3px;
-  color: #6B6859;
+  color: #464438;
   font-size: 12.5px;
   overflow-wrap: break-word;
 }
@@ -881,7 +881,7 @@
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
-  color: #A14E42;
+  color: #8F3B30;
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -921,7 +921,7 @@
 }
 
 .admin-order-code {
-  color: #806B3E;
+  color: #665127;
   font-size: 14px;
   font-weight: 700;
 }
@@ -929,7 +929,7 @@
 .admin-order-date {
   display: block;
   margin-top: 4px;
-  color: #8C8878;
+  color: #464438;
   font-size: 12px;
 }
 
@@ -968,7 +968,7 @@
 }
 
 .admin-order-info small {
-  color: #8C8878;
+  color: #464438;
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -1014,7 +1014,7 @@
 }
 
 .admin-order-item-info small {
-  color: #6B6859;
+  color: #464438;
   font-size: 12px;
 }
 
@@ -1036,7 +1036,7 @@
 }
 
 .admin-order-status label {
-  color: #6B6859;
+  color: #464438;
   font-size: 12px;
   font-weight: 700;
 }
@@ -1057,7 +1057,7 @@
   border: 1px solid #E7D9D5;
   border-radius: 6px;
   background: #FFFFFF;
-  color: #A14E42;
+  color: #8F3B30;
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 700;
@@ -1132,7 +1132,7 @@
   border: none;
   border-radius: 6px;
   background: #2E3514;
-  color: #C5A467;
+  color: #E2C98D;
   font-family: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -1145,7 +1145,7 @@
 }
 
 .admin-login-box a {
-  color: #6B6859;
+  color: #464438;
   font-size: 13px;
   text-decoration: none;
 }
@@ -1156,7 +1156,7 @@
 }
 
 .admin-login-box .err {
-  color: #A14E42;
+  color: #8F3B30;
   font-size: 13px;
   margin-bottom: 14px;
 }
@@ -1278,3 +1278,4 @@
     text-align: center;
   }
 }
+

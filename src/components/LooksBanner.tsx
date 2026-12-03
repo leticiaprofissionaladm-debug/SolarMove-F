@@ -5,11 +5,11 @@ import './LooksBanner.css'
 import React from 'react'
 
 const DEFAULT_LOOKS: HeroLookItem[] = [
-  { name: 'Roxo e Preto', piece: 'Conjunto', image: '/looks/7eb6af22-0157-43bf-a3ae-429e5f95a501.jpeg', color: '#9BAA70' },
-  { name: 'Marrom', piece: 'Short + top', image: '/looks/look-marrom.jpg', color: '#684438' },
-  { name: 'Verde', piece: 'Top', image: '/looks/look-verde.jpg', color: '#172329' },
-  { name: 'Branco', piece: 'Camisetas', image: '/looks/b8dbd17d-a425-4085-b344-c47d9eaed4d4.jpeg', color: '#DDA4C4' },
-  { name: 'Preto e Bege', piece: 'Corta vento', image: '/looks/828fcde3-77ae-4383-918f-3487f960d224.jpeg', color: '#62B9C4' },
+  { name: 'Preto e Rosa', piece: 'Macaquinho', image: '/looks-otimizados/look-preto.jpg', color: '#9BAA70' },
+  { name: 'Marrom', piece: 'Short + top', image: '/looks-otimizados/look-marrom.jpg', color: '#684438' },
+  { name: 'Verde', piece: 'Top', image: '/looks-otimizados/look-verde.jpg', color: '#172329' },
+  { name: 'Branco', piece: 'Camisetas', image: '/looks-otimizados/look-branco.jpg', color: '#DDA4C4' },
+  { name: 'Preto e Bege', piece: 'Corta vento', image: '/looks-otimizados/look-casaco.jpg', color: '#62B9C4' },
 ]
 
 export default function LooksBanner() {
@@ -20,16 +20,31 @@ export default function LooksBanner() {
   const stageRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    let cancelled = false
+
     getHeroLooks()
       .then(remoteLooks => {
-        if (remoteLooks.length > 0) {
-          setLooks(remoteLooks)
-          setActive(0)
-        }
+        if (cancelled || remoteLooks.length === 0) return
+        setLooks(prev => {
+          const sameOrderAndImages =
+            prev.length === remoteLooks.length &&
+            prev.every(
+              (item, idx) =>
+                item.image === remoteLooks[idx].image &&
+                item.name === remoteLooks[idx].name &&
+                item.piece === remoteLooks[idx].piece &&
+                item.color === remoteLooks[idx].color
+            )
+          return sameOrderAndImages ? prev : remoteLooks
+        })
       })
       .catch(() => {
         // Mantém os looks padrão em caso de falha na rede
       })
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   useEffect(() => {
@@ -70,24 +85,33 @@ export default function LooksBanner() {
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
         >
-          {looks.map((l, i) => (
-            <div
-              key={l.id ?? `${l.name}-${i}`}
-              role="img"
-              aria-label={`Look ${l.name}`}
-              className={`stage-photo ${i === active ? 'on' : ''}`}
-              style={{ backgroundColor: l.color, backgroundImage: `url(${l.image})` }}
-            />
-          ))}
+          {looks.map((l, i) => {
+            const isCurrent = i === active
+            const isFirst = i === 0
+            return (
+              <img
+                key={l.id ?? `${l.name}-${i}`}
+                src={l.image}
+                alt={`Look ${l.name}`}
+                loading={isCurrent || isFirst ? 'eager' : 'lazy'}
+                decoding={isFirst ? 'sync' : 'async'}
+                fetchPriority={isFirst ? 'high' : undefined}
+                className={`stage-photo ${isCurrent ? 'on' : ''}`}
+                style={{ backgroundColor: l.color }}
+              />
+            )
+          })}
 
-          <div
-            className={`lens ${lens.on ? 'on' : ''}`}
-            style={{
-              transform: `translate(${lens.x - 80}px, ${lens.y - 80}px)`,
-              backgroundImage: `url(${current.image})`,
-              backgroundPosition: `${px}% ${py}%`,
-            }}
-          />
+          {lens.on && (
+            <div
+              className="lens on"
+              style={{
+                transform: `translate(${lens.x - 80}px, ${lens.y - 80}px)`,
+                backgroundImage: `url(${current.image})`,
+                backgroundPosition: `${px}% ${py}%`,
+              }}
+            />
+          )}
 
           <div className="stage-caption">
             <strong>{current.name}</strong>

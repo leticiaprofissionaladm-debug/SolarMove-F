@@ -30,8 +30,20 @@ function mapApiHeroLook(item: ApiHeroLook): HeroLookItem {
 }
 
 export async function getHeroLooks(): Promise<HeroLookItem[]> {
-  const list = (await apiRequest('/hero-looks')) as ApiHeroLook[] | null
-  return (list ?? []).map(mapApiHeroLook)
+  const controller = new AbortController()
+  const timeoutId = window.setTimeout(() => controller.abort(), 2500)
+
+  try {
+    const list = (await apiRequest('/hero-looks', {
+      signal: controller.signal,
+    })) as ApiHeroLook[] | null
+
+    return Array.isArray(list) ? list.map(mapApiHeroLook) : []
+  } catch {
+    return []
+  } finally {
+    window.clearTimeout(timeoutId)
+  }
 }
 
 export async function createHeroLook(payload: {

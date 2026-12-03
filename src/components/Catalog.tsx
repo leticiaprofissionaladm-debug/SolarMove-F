@@ -84,7 +84,6 @@ function Modal({
     isAdminAuthenticated,
   } = useStore()
 
-  // Proteção para campos que podem vir null da API
   const colors = p.colors ?? []
   const sizes = p.sizes ?? []
   const reviews = p.reviews ?? []
@@ -545,6 +544,8 @@ function Modal({
                   <img
                     src={rv.imageUrl}
                     alt="Prévia da foto da avaliação"
+                    loading="lazy"
+                    decoding="async"
                     style={{
                       width: 64,
                       height: 64,
@@ -607,6 +608,8 @@ function Modal({
                   <img
                     src={r.imageUrl}
                     alt={`Foto enviada por ${r.name}`}
+                    loading="lazy"
+                    decoding="async"
                     style={{
                       width: 110,
                       height: 110,
@@ -661,7 +664,6 @@ export default function Catalog({
   const [priceRange, setPriceRange] = useState<PriceFilter>('all')
   const [openId, setOpenId] = useState<string | null>(null)
 
-  // Proteção para produtos e campos que podem vir null da API
   const safeProducts = products ?? []
   const safeFavs = favs ?? []
 
@@ -1014,14 +1016,24 @@ export default function Catalog({
               <button
                 type="button"
                 className="p-img"
-                style={{
-                  backgroundImage: cover
-                    ? `url("${cover}")`
-                    : 'none',
-                }}
                 onClick={() => setOpenId(p.id)}
                 aria-label={`Ver ${p.name}`}
-              />
+              >
+                {cover && (
+                  <img
+                    src={cover}
+                    alt={p.name}
+                    loading="lazy"
+                    decoding="async"
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      display: 'block',
+                    }}
+                  />
+                )}
+              </button>
 
               <button
                 type="button"

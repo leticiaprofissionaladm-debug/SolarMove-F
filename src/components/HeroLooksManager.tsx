@@ -10,9 +10,9 @@ import { uploadProductImage } from '../services/products'
 
 const DEFAULT_LOOKS: HeroLookItem[] = [
   {
-    name: 'Roxo e Preto',
-    piece: 'Conjunto',
-    image: '/looks/7eb6af22-0157-43bf-a3ae-429e5f95a501.jpeg',
+    name: 'Preto e Rosa',
+    piece: 'Macaquinho',
+    image: '/looks/look-preto.jpeg',
     color: '#9BAA70',
   },
   {
@@ -30,13 +30,13 @@ const DEFAULT_LOOKS: HeroLookItem[] = [
   {
     name: 'Branco',
     piece: 'Camisetas',
-    image: '/looks/b8dbd17d-a425-4085-b344-c47d9eaed4d4.jpeg',
+    image: '/looks/look-branco.jpeg',
     color: '#DDA4C4',
   },
   {
     name: 'Preto e Bege',
     piece: 'Corta vento',
-    image: '/looks/828fcde3-77ae-4383-918f-3487f960d224.jpeg',
+    image: '/looks/look-casaco.jpeg',
     color: '#62B9C4',
   },
 ]
@@ -254,7 +254,7 @@ export default function HeroLooksManager() {
 
         {imageUrl && (
           <div style={{ display: 'grid', gap: 4 }}>
-            <small style={{ opacity: 0.75 }}>Foto atual / prévia:</small>
+            <small style={{ color: '#464438' }}>Foto atual / prévia:</small>
             <img
               src={imageUrl}
               alt="Prévia do look"
@@ -310,7 +310,7 @@ export default function HeroLooksManager() {
               />
               <div>
                 <div><strong>{item.name}</strong></div>
-                <small style={{ opacity: 0.8 }}>{item.piece}</small>
+                <small style={{ color: '#464438' }}>{item.piece}</small>
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>

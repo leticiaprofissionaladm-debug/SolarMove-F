@@ -1,17 +1,16 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Marcellus&display=swap');
 @import "tailwindcss";
 
 :root {
   --solar-primary: #343917;
   --solar-gold: #C5A467;
-  --solar-gold-dark: #8C7240;
+  --solar-gold-dark: #665127;
   --solar-gold-light: #E2C98D;
   --solar-background: #F7F5F0;
   --solar-neutral: #EAE4D7;
   --solar-action: #465322;
   --solar-text: #1F2117;
 
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
   color: var(--solar-text);
   background: var(--solar-background);
   font-synthesis: none;
@@ -75,6 +74,6 @@ img {
 h1,
 h2,
 h3 {
-  font-family: 'Marcellus', serif;
+  font-family: 'Marcellus', Georgia, serif;
   font-weight: 400;
 }

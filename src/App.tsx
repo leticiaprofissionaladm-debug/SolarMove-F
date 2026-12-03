@@ -1,17 +1,9 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import React from 'react'
 import './App.css'
 
 import LooksBanner from './components/LooksBanner'
 import Catalog from './components/Catalog'
-import CartDrawer from './components/CartDrawer'
-import Admin from './components/Admin'
-import Institutional from './components/Institutional'
-import Login from './components/auth/Login'
-import Register from './components/auth/Register'
-import ForgotPassword from './components/auth/ForgotPassword'
-import ResetPassword from './components/auth/ResetPassword'
-import AccessibilityWidget from './components/AccessibilityWidget'
 
 import {
   StoreProvider,
@@ -21,6 +13,17 @@ import {
   INSTAGRAM,
 } from './store'
 import type { OrderStatus } from './store'
+
+const CartDrawer = lazy(() => import('./components/CartDrawer'))
+const Admin = lazy(() => import('./components/Admin'))
+const Institutional = lazy(() => import('./components/Institutional'))
+const Login = lazy(() => import('./components/auth/Login'))
+const Register = lazy(() => import('./components/auth/Register'))
+const ForgotPassword = lazy(() => import('./components/auth/ForgotPassword'))
+const ResetPassword = lazy(() => import('./components/auth/ResetPassword'))
+const AccessibilityWidget = lazy(
+  () => import('./components/AccessibilityWidget')
+)
 
 const customerOrderStatusLabels: Record<OrderStatus, string> = {
   aguardando_confirmacao: 'Aguardando confirmação',
@@ -147,8 +150,8 @@ function Shell() {
   useEffect(() => {
     if (!currentCustomer) return
 
-    loadMyOrders().catch(error => {
-      console.error('Erro ao carregar pedidos da cliente:', error)
+    loadMyOrders().catch(() => {
+      // Falha silenciosa no arranque para evitar ruído no console
     })
   }, [currentCustomer])
 
@@ -318,8 +321,8 @@ function Shell() {
     setOrdersFeedback(null)
     setOrdersOpen(true)
     if (currentCustomer) {
-      loadMyOrders().catch(error => {
-        console.error('Erro ao atualizar meus pedidos:', error)
+      loadMyOrders().catch(() => {
+        // Falha silenciosa
       })
     }
   }
@@ -390,51 +393,63 @@ function Shell() {
   }
 
   if (admin && !viewingStore) {
-    return <Admin onBackToStore={handleExitAdmin} />
+    return (
+      <Suspense fallback={null}>
+        <Admin onBackToStore={handleExitAdmin} />
+      </Suspense>
+    )
   }
 
   if (authPage === 'login') {
     return (
-      <Login
-        onLogin={handleLogin}
-        onRegister={() => {
-          setRegisterRole('CUSTOMER')
-          setAuthPage('register')
-        }}
-        onForgotPassword={() => setAuthPage('forgot')}
-        onBack={() => setAuthPage(null)}
-      />
+      <Suspense fallback={null}>
+        <Login
+          onLogin={handleLogin}
+          onRegister={() => {
+            setRegisterRole('CUSTOMER')
+            setAuthPage('register')
+          }}
+          onForgotPassword={() => setAuthPage('forgot')}
+          onBack={() => setAuthPage(null)}
+        />
+      </Suspense>
     )
   }
 
   if (authPage === 'register') {
     return (
-      <Register
-        onRegister={handleRegister}
-        onLogin={() => setAuthPage('login')}
-        onBack={() => setAuthPage(null)}
-      />
+      <Suspense fallback={null}>
+        <Register
+          onRegister={handleRegister}
+          onLogin={() => setAuthPage('login')}
+          onBack={() => setAuthPage(null)}
+        />
+      </Suspense>
     )
   }
 
   if (authPage === 'forgot') {
     return (
-      <ForgotPassword
-        onLogin={() => setAuthPage('login')}
-        onBack={() => setAuthPage('login')}
-        onSubmitEmail={handleForgotPassword}
-      />
+      <Suspense fallback={null}>
+        <ForgotPassword
+          onLogin={() => setAuthPage('login')}
+          onBack={() => setAuthPage('login')}
+          onSubmitEmail={handleForgotPassword}
+        />
+      </Suspense>
     )
   }
 
   if (authPage === 'reset') {
     return (
-      <ResetPassword
-        token={resetToken}
-        onSubmitReset={handleResetPassword}
-        onLogin={handleBackToLoginFromReset}
-        onBack={handleBackToStoreFromReset}
-      />
+      <Suspense fallback={null}>
+        <ResetPassword
+          token={resetToken}
+          onSubmitReset={handleResetPassword}
+          onLogin={handleBackToLoginFromReset}
+          onBack={handleBackToStoreFromReset}
+        />
+      </Suspense>
     )
   }
 
@@ -531,7 +546,6 @@ function Shell() {
           onBuyNow={() => setCartOpen(true)}
         />
 
-        {/* SOBRE A MARCA */}
         <section id="sobre" className="about-section">
           <div className="about-inner">
             <span className="about-eyebrow">
@@ -571,7 +585,6 @@ function Shell() {
           </div>
         </section>
 
-        {/* CHAMADA PARA A COLEÇÃO */}
         <section className="brand-cta">
           <div>
             <span>SOLAR MOVE COLLECTION</span>
@@ -586,9 +599,10 @@ function Shell() {
           </a>
         </section>
 
-        <Institutional />
+        <Suspense fallback={null}>
+          <Institutional />
+        </Suspense>
 
-        {/* CONTATO */}
         <section id="contato" className="contact-section">
           <span className="contact-eyebrow">
             ESTAMOS AQUI PARA VOCÊ
@@ -623,7 +637,6 @@ function Shell() {
         </section>
       </main>
 
-      {/* RODAPÉ */}
       <footer className="sm-footer">
         <div className="sm-footer-content">
           <div className="sm-footer-brand">
@@ -679,11 +692,15 @@ function Shell() {
         WhatsApp
       </a>
 
-      <CartDrawer
-        open={cartOpen}
-        onClose={() => setCartOpen(false)}
-        onOpen={() => setCartOpen(true)}
-      />
+      {cartOpen && (
+        <Suspense fallback={null}>
+          <CartDrawer
+            open={cartOpen}
+            onClose={() => setCartOpen(false)}
+            onOpen={() => setCartOpen(true)}
+          />
+        </Suspense>
+      )}
 
       {ordersOpen && currentCustomer && (
         <div
@@ -1021,7 +1038,9 @@ export default function App() {
         <Shell />
       </StoreProvider>
 
-      <AccessibilityWidget />
+      <Suspense fallback={null}>
+        <AccessibilityWidget />
+      </Suspense>
     </>
   )
 }

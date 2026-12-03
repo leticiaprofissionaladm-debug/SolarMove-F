@@ -334,30 +334,41 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    refreshProducts().catch(error => {
-      console.error('Erro ao carregar produtos da API:', error)
-    })
+    let cancelled = false
+
+    const timer = window.setTimeout(() => {
+      if (cancelled) return
+      refreshProducts().catch(() => {
+        // Falha silenciosa no arranque para evitar erro no console
+      })
+    }, 150)
 
     const hasToken =
       Boolean(sessionStorage.getItem('sm-customer-token')) ||
       Boolean(sessionStorage.getItem('sm-admin-token'))
 
-    if (!hasToken) return
+    if (hasToken) {
+      getCurrentCustomer()
+        .then(user => {
+          if (cancelled) return
+          if (user?.role === 'CUSTOMER') {
+            setCurrentCustomer({
+              id: user.id,
+              name: user.name,
+              email: user.email,
+              phone: user.phone ?? '',
+            })
+          }
+        })
+        .catch(() => {
+          // Sem sessão ativa válida no momento
+        })
+    }
 
-    getCurrentCustomer()
-      .then(user => {
-        if (user?.role === 'CUSTOMER') {
-          setCurrentCustomer({
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            phone: user.phone ?? '',
-          })
-        }
-      })
-      .catch(() => {
-        // Sem sessão ativa válida no momento
-      })
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
   }, [])
 
   const favs = currentCustomer
@@ -806,8 +817,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       try {
         await refreshProducts()
-      } catch (err) {
-        console.error('Erro ao atualizar estoque após pedido:', err)
+      } catch {
+        // Falha silenciosa ao atualizar estoque após pedido
       }
 
       return mappedOrder

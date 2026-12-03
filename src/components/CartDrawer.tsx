@@ -400,18 +400,19 @@ export default function CartDrawer({
     }
   }
 
+  if (!open) {
+    return null
+  }
+
   return (
     <>
-      {open && (
-        <div
-          className="overlay"
-          onClick={onClose}
-        />
-      )}
+      <div
+        className="overlay"
+        onClick={onClose}
+      />
 
       <aside
-        className={`drawer ${open ? 'open' : ''}`}
-        aria-hidden={!open}
+        className="drawer open"
         aria-label="Sacola e finalização do pedido"
       >
         <header>
@@ -841,4 +842,3 @@ export default function CartDrawer({
     </>
   )
 }
-

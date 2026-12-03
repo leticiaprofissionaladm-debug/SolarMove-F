@@ -38,7 +38,7 @@
 
 .nav-menu a {
   font-size: 14px;
-  opacity: .88;
+  opacity: .92;
   transition: .2s;
   white-space: nowrap;
 }
@@ -77,8 +77,9 @@
 }
 
 .icon-btn:hover {
-  background: var(--solar-gold);
-  color: var(--solar-primary);
+  background: var(--solar-primary);
+  border-color: var(--solar-gold);
+  color: var(--solar-background);
 }
 
 .icon-btn b {
@@ -148,7 +149,7 @@
 
 .section-lead {
   margin: 0;
-  color: #5b5d4a;
+  color: #464438;
   line-height: 1.7;
 }
 
@@ -183,7 +184,7 @@
 }
 
 .collection-card span {
-  color: var(--solar-gold-dark);
+  color: #665127;
   font-size: 14px;
 }
 
@@ -201,7 +202,7 @@
   max-width: 620px;
   margin: 20px auto 0;
   line-height: 1.8;
-  color: #555647;
+  color: #464438;
 }
 
 /* CONTATO */
@@ -251,27 +252,26 @@
 }
 
 /* WHATSAPP FLUTUANTE */
-
-.wa-float {
+a.wa-float {
   position: fixed;
   z-index: 30;
   right: clamp(10px, 3vw, 22px);
   bottom: clamp(10px, 3vw, 22px);
-  background: #465322;
-  color: white;
+  background: #234724;
+  color: #ffffff;
   padding: 11px 16px;
   border-radius: 30px;
   font-size: 12.5px;
   font-weight: 600;
-  box-shadow: 0 5px 20px #0002;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.22);
   transition: .3s;
 }
 
-.wa-float:hover {
-  background: var(--solar-primary);
+a.wa-float:hover {
+  background: #183319;
+  color: #ffffff;
   transform: translateY(-3px);
 }
-
 /* NOVA SEÇÃO SOBRE A MARCA */
 
 .about-inner {
@@ -282,7 +282,7 @@
 .about-eyebrow,
 .contact-eyebrow {
   display: block;
-  color: #8C7240;
+  color: #665127;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 3px;
@@ -298,14 +298,14 @@
 }
 
 .about-section h2 em {
-  color: #8C7240;
+  color: #665127;
   font-style: italic;
 }
 
 .about-description {
   max-width: 680px;
   margin: 0 auto;
-  color: #625E50;
+  color: #464438;
   line-height: 1.9;
   font-size: 14px;
 }
@@ -325,7 +325,7 @@
 }
 
 .value-number {
-  color: #A58A54;
+  color: #665127;
   font-size: 12px;
   letter-spacing: 2px;
 }
@@ -339,7 +339,7 @@
 }
 
 .brand-value p {
-  color: #625E50;
+  color: #464438;
   font-size: 13px;
   line-height: 1.8;
   margin: 0;
@@ -592,7 +592,7 @@
 .sm-institutional-eyebrow {
   display: block;
   margin-bottom: 12px;
-  color: #8C7240;
+  color: #665127;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 2.5px;
@@ -608,13 +608,13 @@
 }
 
 .sm-institutional-heading h2 em {
-  color: #8C7240;
+  color: #665127;
   font-style: italic;
 }
 
 .sm-institutional-heading p {
   margin: 0;
-  color: #625E50;
+  color: #464438;
   font-size: 13px;
   line-height: 1.7;
 }
@@ -663,7 +663,7 @@
   place-items: center;
   border: 1px solid #C5A467;
   border-radius: 50%;
-  color: #8C7240;
+  color: #665127;
   font-size: 17px;
   font-weight: 400;
   transition: transform .2s ease, background .2s ease;
@@ -678,7 +678,7 @@
 .sm-faq-item > p {
   max-width: 720px;
   margin: -2px 8px 17px 5px;
-  color: #625E50;
+  color: #464438;
   font-size: 12px;
   line-height: 1.75;
 }
@@ -702,7 +702,7 @@
 }
 
 .sm-faq-contact span {
-  color: #8C7240;
+  color: #665127;
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 2px;
@@ -718,7 +718,7 @@
 
 .sm-faq-contact p {
   margin: 0;
-  color: #625E50;
+  color: #464438;
   font-size: 12px;
   line-height: 1.6;
 }
@@ -790,7 +790,7 @@
   top: 0;
   right: 0;
   content: "+";
-  color: #8C7240;
+  color: #665127;
   font-family: 'DM Sans', sans-serif;
   font-size: 20px;
 }
@@ -801,7 +801,7 @@
 
 .sm-legal-card p {
   margin: 12px 0 0;
-  color: #625E50;
+  color: #464438;
   font-size: 12px;
   line-height: 1.75;
 }
@@ -809,7 +809,7 @@
 .sm-legal-card > a {
   display: inline-block;
   margin-top: 13px;
-  color: #8C7240;
+  color: #665127;
   font-size: 11px;
   font-weight: 700;
   text-decoration: none;

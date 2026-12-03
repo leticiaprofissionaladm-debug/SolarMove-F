@@ -1,6 +1,8 @@
-
-const API_URL =
+const rawApiUrl = (
   import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
+).replace(/\/+$/, '')
+
+const API_URL = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`
 
 type AuthMode = 'admin' | 'customer' | 'auto' | 'none'
 
@@ -24,7 +26,7 @@ export async function apiRequest(
 
   const headers = new Headers(options.headers)
 
-  if (!headers.has('Content-Type')) {
+  if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
 
@@ -34,7 +36,11 @@ export async function apiRequest(
     headers.delete('Authorization')
   }
 
-  const response = await fetch(`${API_URL}${endpoint}`, {
+  const normalizedEndpoint = endpoint.startsWith('/')
+    ? endpoint
+    : `/${endpoint}`
+
+  const response = await fetch(`${API_URL}${normalizedEndpoint}`, {
     ...options,
     headers,
   })

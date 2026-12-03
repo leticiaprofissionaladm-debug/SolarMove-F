@@ -1,8 +1,11 @@
 import { apiRequest } from './api'
 import type { Product, Review } from '../store'
 
-const API_URL =
+const rawApiUrl = (
   import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
+).replace(/\/+$/, '')
+
+const API_URL = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`
 
 export type ProductPayload = {
   name: string
@@ -91,7 +94,20 @@ export async function uploadReviewImage(
 }
 
 export async function getProducts(): Promise<Product[]> {
-  return apiRequest('/products')
+  const controller = new AbortController()
+  const timeoutId = window.setTimeout(() => controller.abort(), 2500)
+
+  try {
+    const data = (await apiRequest('/products', {
+      signal: controller.signal,
+    })) as Product[] | null
+
+    return Array.isArray(data) ? data : []
+  } catch {
+    return []
+  } finally {
+    window.clearTimeout(timeoutId)
+  }
 }
 
 export async function createProduct(payload: ProductPayload) {
