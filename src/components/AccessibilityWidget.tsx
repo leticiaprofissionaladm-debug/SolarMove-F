@@ -40,6 +40,19 @@ function loadSettings(): AccessibilitySettings {
   }
 }
 
+function fixVlibrasImageRatio() {
+  const targets = document.querySelectorAll<HTMLImageElement>(
+    '#vlibras-popup, [vw-access-button] img, [vw] img[src*="vlibras"]'
+  )
+  targets.forEach(img => {
+    img.style.setProperty('width', 'auto', 'important')
+    img.style.setProperty('height', 'auto', 'important')
+    img.style.setProperty('max-width', '48px', 'important')
+    img.style.setProperty('max-height', '48px', 'important')
+    img.style.setProperty('object-fit', 'contain', 'important')
+  })
+}
+
 function applySettingsToDocument(settings: AccessibilitySettings) {
   const html = document.documentElement
 
@@ -81,12 +94,35 @@ export default function AccessibilityWidget({
 
   useEffect(() => {
     applySettingsToDocument(settings)
+    onLanguageChange?.(settings.lang)
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
     } catch {
       // Ignora erro de storage bloqueado
     }
-  }, [settings])
+  }, [settings, onLanguageChange])
+
+  useEffect(() => {
+    fixVlibrasImageRatio()
+
+    const observer = new MutationObserver(() => {
+      fixVlibrasImageRatio()
+    })
+
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+    })
+
+    const stopTimer = window.setTimeout(() => {
+      observer.disconnect()
+    }, 8000)
+
+    return () => {
+      observer.disconnect()
+      window.clearTimeout(stopTimer)
+    }
+  }, [open])
 
   // Fechar com Escape, clicar fora e devolver foco ao botão
   useEffect(() => {
@@ -168,14 +204,13 @@ export default function AccessibilityWidget({
     })
   }
 
- 
-
   const handleReset = () => {
     setSettings(DEFAULT_SETTINGS)
     announce('Configurações de acessibilidade restauradas para o padrão.')
   }
 
   const handleTriggerLibras = () => {
+    fixVlibrasImageRatio()
     const librasBtn = document.querySelector<HTMLElement>(
       '[vw-access-button], .vw-access-button, [data-vw-access-button]'
     )
@@ -357,8 +392,6 @@ export default function AccessibilityWidget({
                 <small>{settings.darkMode ? 'Ativo' : 'Off'}</small>
               </button>
             </div>
-
-          
 
             {/* VLibras */}
             <button

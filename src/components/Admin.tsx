@@ -112,18 +112,51 @@ export default function Admin({ onBackToStore }: AdminProps) {
 
   // CATEGORIAS DA API
   const [categories, setCategories] = useState<Category[]>([])
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false)
   const [newCategoryOpen, setNewCategoryOpen] = useState(false)
   const [newCategoryName, setNewCategoryName] = useState('')
   const [creatingCategory, setCreatingCategory] = useState(false)
   const [deletingCategory, setDeletingCategory] = useState(false)
 
+  // LOGIN
+  const [ok, setOk] = useState(
+    () =>
+      isAdminAuthenticated ||
+      Boolean(sessionStorage.getItem('sm-admin-token'))
+  )
+  const [email, setEmail] = useState('')
+  const [pw, setPw] = useState('')
+
   useEffect(() => {
+    if (
+      isAdminAuthenticated ||
+      sessionStorage.getItem('sm-admin-token')
+    ) {
+      setOk(true)
+    }
+  }, [isAdminAuthenticated])
+
+  useEffect(() => {
+    const hasAdminToken = Boolean(sessionStorage.getItem('sm-admin-token'))
+    if ((!ok && !isAdminAuthenticated && !hasAdminToken) || categoriesLoaded) {
+      return
+    }
+
+    let active = true
     getCategories()
-      .then(data => setCategories(Array.isArray(data) ? data : []))
-      .catch(error => {
-        console.error('Erro ao carregar categorias:', error)
+      .then(data => {
+        if (!active) return
+        setCategories(Array.isArray(data) ? data : [])
+        setCategoriesLoaded(true)
       })
-  }, [])
+      .catch(error => {
+        if (active) console.error('Erro ao carregar categorias:', error)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [ok, isAdminAuthenticated, categoriesLoaded])
 
   const handleCreateCategory = async () => {
     const cleanName = newCategoryName.trim()
@@ -198,24 +231,6 @@ export default function Admin({ onBackToStore }: AdminProps) {
     }
   }
 
-  // LOGIN
-  const [ok, setOk] = useState(
-    () =>
-      isAdminAuthenticated ||
-      Boolean(sessionStorage.getItem('sm-admin-token'))
-  )
-  const [email, setEmail] = useState('')
-  const [pw, setPw] = useState('')
-
-  useEffect(() => {
-    if (
-      isAdminAuthenticated ||
-      sessionStorage.getItem('sm-admin-token')
-    ) {
-      setOk(true)
-    }
-  }, [isAdminAuthenticated])
-
   const [f, setF] = useState(empty)
   const [formOpen, setFormOpen] = useState(false)
   const [activeTab, setActiveTab] = useState<AdminTab>('visao-geral')
@@ -236,12 +251,16 @@ export default function Admin({ onBackToStore }: AdminProps) {
     'todos'
   )
 
+  const [ordersLoaded, setOrdersLoaded] = useState(false)
+  const [financeLoaded, setFinanceLoaded] = useState(false)
+
   const loadFinanceEntries = async () => {
     setFinanceLoading(true)
     setFinanceError('')
     try {
       const data = await getFinancialEntries()
       setFinanceEntries(Array.isArray(data) ? data : [])
+      setFinanceLoaded(true)
     } catch (error) {
       setFinanceError(
         error instanceof Error
@@ -253,27 +272,33 @@ export default function Admin({ onBackToStore }: AdminProps) {
     }
   }
 
-  // CARREGAR PEDIDOS E FINANCEIRO DO BACKEND
+  // CARREGAR PEDIDOS E FINANCEIRO DO BACKEND (SEM DUPLICAR A CADA TROCA DE ABA)
   useEffect(() => {
     const hasAdminToken = Boolean(sessionStorage.getItem('sm-admin-token'))
     if (!ok && !isAdminAuthenticated && !hasAdminToken) return
 
-    if (
+    const needsOrders =
       activeTab === 'pedidos' ||
       activeTab === 'visao-geral' ||
       activeTab === 'financeiro' ||
       activeTab === 'relatorios'
-    ) {
-      loadAllOrders().catch(error => {
-        console.error('Erro ao carregar pedidos:', error)
-      })
+
+    if (needsOrders && !ordersLoaded) {
+      loadAllOrders()
+        .then(() => setOrdersLoaded(true))
+        .catch(error => {
+          console.error('Erro ao carregar pedidos:', error)
+        })
     }
 
-    if (activeTab === 'financeiro' || activeTab === 'relatorios') {
+    const needsFinance =
+      activeTab === 'financeiro' || activeTab === 'relatorios'
+
+    if (needsFinance && !financeLoaded) {
       loadFinanceEntries()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ok, isAdminAuthenticated, activeTab])
+  }, [ok, isAdminAuthenticated, activeTab, ordersLoaded, financeLoaded])
 
   // FILTROS
   const [productSearch, setProductSearch] = useState('')
@@ -478,6 +503,8 @@ export default function Admin({ onBackToStore }: AdminProps) {
   const handleAdminLogout = () => {
     logoutAdmin()
     setOk(false)
+    setOrdersLoaded(false)
+    setFinanceLoaded(false)
     setEmail('')
     setPw('')
     handleBackToStore()
@@ -937,6 +964,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
       }
 
       await loadAllOrders()
+      setOrdersLoaded(true)
       alert('Pedido excluído com sucesso!')
     } catch (error) {
       console.error('Erro ao excluir pedido:', error)
@@ -1429,7 +1457,13 @@ export default function Admin({ onBackToStore }: AdminProps) {
                 <button
                   type="button"
                   className="ghost"
-                  onClick={() => loadAllOrders()}
+                  onClick={() => {
+                    loadAllOrders()
+                      .then(() => setOrdersLoaded(true))
+                      .catch(error => {
+                        console.error('Erro ao atualizar pedidos:', error)
+                      })
+                  }}
                 >
                   Atualizar pedidos
                 </button>

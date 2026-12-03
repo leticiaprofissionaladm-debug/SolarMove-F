@@ -851,7 +851,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           )
         )
 
-        await refreshProducts()
+        if (
+          status === 'cancelado' ||
+          status === 'pago' ||
+          status === 'em_preparacao'
+        ) {
+          await refreshProducts()
+        }
+
         return true
       } catch (error) {
         alert(
@@ -916,3 +923,4 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     </StoreCtx.Provider>
   )
 }
+
