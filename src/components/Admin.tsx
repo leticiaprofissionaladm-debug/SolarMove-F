@@ -1010,10 +1010,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
             ))}
           </nav>
 
-          <div
-            className="admin-sidebar-footer"
-            style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
-          >
+          <div className="admin-sidebar-footer">
             <button
               type="button"
               className="ghost"
@@ -1801,15 +1798,7 @@ export default function Admin({ onBackToStore }: AdminProps) {
               )}
 
               <div className="admin-content-card">
-                <div
-                  style={{
-                    display: 'flex',
-                    gap: 12,
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    marginBottom: 16,
-                  }}
-                >
+                <div className="admin-products-toolbar">
                   <input
                     type="text"
                     placeholder="Buscar produto ou categoria..."
@@ -1817,14 +1806,27 @@ export default function Admin({ onBackToStore }: AdminProps) {
                     onChange={e => setProductSearch(e.target.value)}
                   />
 
-                  <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    <input
-                      type="checkbox"
-                      checked={onlyLowStock}
-                      onChange={e => setOnlyLowStock(e.target.checked)}
-                    />
-                    Apenas estoque baixo (≤ 5)
-                  </label>
+                  <div
+                    className="admin-filter-pills"
+                    role="group"
+                    aria-label="Filtrar estoque"
+                  >
+                    <button
+                      type="button"
+                      className={`admin-filter-pill ${!onlyLowStock ? 'active' : ''}`}
+                      onClick={() => setOnlyLowStock(false)}
+                    >
+                      Todos ({products.length})
+                    </button>
+
+                    <button
+                      type="button"
+                      className={`admin-filter-pill ${onlyLowStock ? 'active' : ''}`}
+                      onClick={() => setOnlyLowStock(true)}
+                    >
+                      Estoque baixo · até 5 un. ({lowStockProducts.length})
+                    </button>
+                  </div>
                 </div>
 
                 {filteredProducts.length === 0 ? (

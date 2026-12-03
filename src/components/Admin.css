@@ -1,9 +1,9 @@
 /* =========================================
    SOLAR MOVE - PAINEL ADMINISTRATIVO
    Paleta Oficial:
-   - Verde Oliva Profundo: #2E3514 / #23290F
-   - Dourado Champagne: #C5A467 / #A58A54
-   - Fundo Areia: #F3EFE6 / #FAF8F3
+- Verde Oliva Profundo: #2E3514 / #23290F
+- Dourado Champagne: #C5A467 / #A58A54
+- Fundo Areia: #F3EFE6 / #FAF8F3
 ========================================= */
 
 .admin {
@@ -90,10 +90,15 @@
   transition: all 0.22s ease;
 }
 
-.admin .ghost:hover {
+.admin .ghost:hover:not(:disabled) {
   background: #2E3514;
   border-color: #2E3514;
   color: #F3EFE6;
+}
+
+.admin .ghost:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .admin .solar-button {
@@ -283,12 +288,16 @@
 }
 
 .admin-sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   margin-top: 24px;
   padding-top: 18px;
   border-top: 1px solid rgba(197, 164, 103, 0.2);
 }
 
-.admin-sidebar-footer a {
+.admin-sidebar-footer a,
+.admin-sidebar-footer button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -297,15 +306,18 @@
   padding: 10px 14px;
   border: 1px solid rgba(197, 164, 103, 0.45);
   border-radius: 8px;
+  background: transparent;
   color: #C5A467;
   font-size: 12.5px;
   font-weight: 600;
   text-decoration: none;
   text-align: center;
+  cursor: pointer;
   transition: all 0.2s ease;
 }
 
-.admin-sidebar-footer a:hover {
+.admin-sidebar-footer a:hover,
+.admin-sidebar-footer button:hover {
   background: rgba(197, 164, 103, 0.14);
   color: #F3EFE6;
 }
@@ -491,6 +503,58 @@
 }
 
 /* =========================================
+   BARRA DE BUSCA E FILTRO DE ESTOQUE
+========================================= */
+
+.admin-products-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.admin-products-toolbar input[type="text"] {
+  flex: 1 1 240px;
+}
+
+.admin-filter-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #D5CCB8;
+  border-radius: 99px;
+  background: #FAF8F3;
+  color: #6B6859;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.admin-filter-pill:hover {
+  border-color: #C5A467;
+  color: #2E3514;
+}
+
+.admin-filter-pill.active {
+  background: #2E3514;
+  border-color: #2E3514;
+  color: #F3EFE6;
+}
+
+/* =========================================
    FINANCEIRO E ESTOQUE BAIXO
 ========================================= */
 
@@ -572,6 +636,11 @@
   font-family: inherit;
   font-size: 14px;
   transition: border-color 0.2s ease;
+}
+
+.admin input[type="checkbox"] {
+  width: auto;
+  padding: 0;
 }
 
 .admin input::placeholder,
@@ -1178,6 +1247,15 @@
 @media (max-width: 480px) {
   .admin {
     padding: 14px 10px;
+  }
+
+  .admin-filter-pills {
+    width: 100%;
+  }
+
+  .admin-filter-pill {
+    flex: 1 1 auto;
+    font-size: 12.5px;
   }
 
   .admin-page-heading > .ghost,
