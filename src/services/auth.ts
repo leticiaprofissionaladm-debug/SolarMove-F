@@ -14,6 +14,15 @@ type AuthResponse = {
   access_token: string
 }
 
+type MessageResponse = {
+  message?: string | string[]
+}
+
+function formatApiErrorMessage(data: MessageResponse | null | undefined, fallback: string): string {
+  if (!data?.message) return fallback
+  return Array.isArray(data.message) ? data.message.join(', ') : data.message
+}
+
 // LOGIN ÚNICO: identifica automaticamente cliente ou administrador
 export async function loginUser(email: string, password: string) {
   const response: AuthResponse = await apiRequest('/auth/login', {
@@ -96,6 +105,42 @@ export async function customerLogin(email: string, password: string) {
   }
 
   return user
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  try {
+    await apiRequest('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    })
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? formatApiErrorMessage({ message: error.message }, 'Não foi possível enviar o e-mail de recuperação.')
+        : 'Não foi possível enviar o e-mail de recuperação.'
+    throw new Error(message)
+  }
+}
+
+export async function confirmPasswordReset(
+  token: string,
+  newPassword: string,
+): Promise<void> {
+  try {
+    await apiRequest('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, newPassword }),
+    })
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? formatApiErrorMessage(
+            { message: error.message },
+            'Não foi possível redefinir a senha. O link pode ser inválido ou ter expirado.',
+          )
+        : 'Não foi possível redefinir a senha. O link pode ser inválido ou ter expirado.'
+    throw new Error(message)
+  }
 }
 
 export async function getCurrentUser() {
