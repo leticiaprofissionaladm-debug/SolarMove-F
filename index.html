@@ -39,11 +39,21 @@
 
     <script src="https://vlibras.gov.br/app/vlibras-plugin.js" defer></script>
     <script>
-      window.addEventListener('load', function () {
-        if (window.VLibras && typeof window.VLibras.Widget === 'function') {
-          new window.VLibras.Widget('https://vlibras.gov.br/app');
+      (function initVlibras() {
+        var started = false;
+        function start() {
+          if (started) return;
+          if (window.VLibras && typeof window.VLibras.Widget === 'function') {
+            started = true;
+            new window.VLibras.Widget('https://vlibras.gov.br/app');
+          }
         }
-      });
+        window.addEventListener('DOMContentLoaded', start);
+        window.addEventListener('load', start);
+        document.addEventListener('readystatechange', function () {
+          if (document.readyState === 'complete') start();
+        });
+      })();
     </script>
 
     <script type="module" src="/src/main.tsx"></script>
