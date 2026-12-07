@@ -29,7 +29,6 @@ Frontend publicado: https://solarmove-f.onrender.com
 
 Repositório frontend: https://github.com/leticiaprofissionaladm-debug/SolarMove-F
 
-Serviço de backend: https://solarmove-b.onrender.com
 
 Recursos
 
