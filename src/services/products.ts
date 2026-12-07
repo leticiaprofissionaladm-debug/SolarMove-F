@@ -94,19 +94,29 @@ export async function uploadReviewImage(
 }
 
 export async function getProducts(): Promise<Product[]> {
-  const controller = new AbortController()
-  const timeoutId = window.setTimeout(() => controller.abort(), 2500)
+  const fetchWithTimeout = async (ms: number): Promise<Product[]> => {
+    const controller = new AbortController()
+    const timeoutId = window.setTimeout(() => controller.abort(), ms)
+
+    try {
+      const data = (await apiRequest('/products', {
+        signal: controller.signal,
+      })) as Product[] | null
+
+      return Array.isArray(data) ? data : []
+    } finally {
+      window.clearTimeout(timeoutId)
+    }
+  }
 
   try {
-    const data = (await apiRequest('/products', {
-      signal: controller.signal,
-    })) as Product[] | null
-
-    return Array.isArray(data) ? data : []
+    return await fetchWithTimeout(25000)
   } catch {
-    return []
-  } finally {
-    window.clearTimeout(timeoutId)
+    try {
+      return await fetchWithTimeout(25000)
+    } catch {
+      return []
+    }
   }
 }
 
