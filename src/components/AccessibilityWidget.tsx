@@ -11,6 +11,8 @@ export interface AccessibilitySettings {
   highlightLinks: boolean
   reduceMotion: boolean
   darkMode: boolean
+  dyslexiaFont: boolean
+  strongFocus: boolean
   lang: SiteLang
 }
 
@@ -23,6 +25,8 @@ const DEFAULT_SETTINGS: AccessibilitySettings = {
   highlightLinks: false,
   reduceMotion: false,
   darkMode: false,
+  dyslexiaFont: false,
+  strongFocus: false,
   lang: 'pt',
 }
 
@@ -56,7 +60,6 @@ function fixVlibrasImageRatio() {
 function applySettingsToDocument(settings: AccessibilitySettings) {
   const html = document.documentElement
 
-  // Escala de fonte via raiz para respeitar rem/em
   html.classList.remove('a11y-font-large', 'a11y-font-xlarge')
   if (settings.fontScale === 'large') {
     html.classList.add('a11y-font-large')
@@ -69,6 +72,8 @@ function applySettingsToDocument(settings: AccessibilitySettings) {
   html.classList.toggle('a11y-highlight-links', settings.highlightLinks)
   html.classList.toggle('a11y-reduce-motion', settings.reduceMotion)
   html.classList.toggle('a11y-dark-mode', settings.darkMode)
+  html.classList.toggle('a11y-dyslexia-font', settings.dyslexiaFont)
+  html.classList.toggle('a11y-strong-focus', settings.strongFocus)
 
   html.lang =
     settings.lang === 'en' ? 'en' : settings.lang === 'es' ? 'es' : 'pt-BR'
@@ -76,6 +81,28 @@ function applySettingsToDocument(settings: AccessibilitySettings) {
   window.dispatchEvent(
     new CustomEvent('solar-lang-change', { detail: { lang: settings.lang } })
   )
+}
+
+function getReadablePageText(): string {
+  const selectedText = window.getSelection()?.toString().trim()
+  if (selectedText) {
+    return selectedText
+  }
+
+  const root = document.querySelector('main') || document.body
+  const clone = root.cloneNode(true) as HTMLElement
+
+  clone
+    .querySelectorAll(
+      '.a11y-widget-root, [vw], script, style, noscript, svg'
+    )
+    .forEach(el => el.remove())
+
+  const text = (clone.innerText || clone.textContent || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  return text.slice(0, 3500)
 }
 
 interface AccessibilityWidgetProps {
@@ -88,6 +115,7 @@ export default function AccessibilityWidget({
   const [open, setOpen] = useState(false)
   const [settings, setSettings] = useState<AccessibilitySettings>(loadSettings)
   const [announcement, setAnnouncement] = useState('')
+  const [isSpeaking, setIsSpeaking] = useState(false)
 
   const triggerRef = useRef<HTMLButtonElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
@@ -124,20 +152,58 @@ export default function AccessibilityWidget({
     }
   }, [open])
 
-  // Fechar com Escape, clicar fora e devolver foco ao botão
+  useEffect(() => {
+    return () => {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel()
+      }
+    }
+  }, [])
+
+  // Focus trap, fechar com Escape, clicar fora e devolver foco ao botão
   useEffect(() => {
     if (!open) return
 
-    const firstFocusable = panelRef.current?.querySelector<HTMLElement>(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    )
-    firstFocusable?.focus()
+    const getFocusableElements = (): HTMLElement[] => {
+      if (!panelRef.current) return []
+      const nodes = panelRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+      return Array.from(nodes).filter(
+        el => el.offsetParent !== null || getComputedStyle(el).position === 'fixed'
+      )
+    }
+
+    const focusables = getFocusableElements()
+    focusables[0]?.focus()
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
         setOpen(false)
         triggerRef.current?.focus()
+        return
+      }
+
+      if (event.key === 'Tab') {
+        const items = getFocusableElements()
+        if (items.length === 0) return
+
+        const first = items[0]
+        const last = items[items.length - 1]
+        const active = document.activeElement as HTMLElement | null
+
+        if (event.shiftKey) {
+          if (!active || active === first || !panelRef.current?.contains(active)) {
+            event.preventDefault()
+            last.focus()
+          }
+        } else {
+          if (!active || active === last || !panelRef.current?.contains(active)) {
+            event.preventDefault()
+            first.focus()
+          }
+        }
       }
     }
 
@@ -175,6 +241,8 @@ export default function AccessibilityWidget({
       | 'highlightLinks'
       | 'reduceMotion'
       | 'darkMode'
+      | 'dyslexiaFont'
+      | 'strongFocus'
     >,
     label: string
   ) => {
@@ -204,27 +272,94 @@ export default function AccessibilityWidget({
     })
   }
 
+  const handleToggleSpeech = () => {
+    if (!('speechSynthesis' in window)) {
+      announce('Leitura em voz alta não suportada neste navegador.')
+      alert('Seu navegador não suporta leitura em voz alta.')
+      return
+    }
+
+    if (isSpeaking || window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel()
+      setIsSpeaking(false)
+      announce('Leitura em voz alta interrompida.')
+      return
+    }
+
+    const content = getReadablePageText()
+    if (!content) {
+      announce('Nenhum texto disponível para leitura.')
+      return
+    }
+
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(content)
+    utterance.lang =
+      settings.lang === 'en' ? 'en-US' : settings.lang === 'es' ? 'es-ES' : 'pt-BR'
+    utterance.rate = 1
+
+    utterance.onstart = () => {
+      setIsSpeaking(true)
+      announce('Iniciando leitura em voz alta.')
+    }
+    utterance.onend = () => {
+      setIsSpeaking(false)
+      announce('Leitura em voz alta concluída.')
+    }
+    utterance.onerror = () => {
+      setIsSpeaking(false)
+      announce('Não foi possível concluir a leitura em voz alta.')
+    }
+
+    window.speechSynthesis.speak(utterance)
+  }
+
   const handleReset = () => {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+    }
+    setIsSpeaking(false)
     setSettings(DEFAULT_SETTINGS)
     announce('Configurações de acessibilidade restauradas para o padrão.')
   }
 
   const handleTriggerLibras = () => {
     fixVlibrasImageRatio()
-    const librasBtn = document.querySelector<HTMLElement>(
-      '[vw-access-button], .vw-access-button, [data-vw-access-button]'
-    )
-    if (librasBtn) {
-      librasBtn.click()
-      announce('Acionando tradutor VLibras.')
-    } else {
-      announce(
-        'Widget VLibras não detectado nesta página. Verifique se o script do VLibras está carregado.'
+
+    const tryClickLibras = (): boolean => {
+      const librasBtn = document.querySelector<HTMLElement>(
+        '[vw-access-button], .vw-access-button, [data-vw-access-button]'
       )
-      alert(
-        'Para ativar o intérprete em Libras, certifique-se de que o script do VLibras esteja incluído na página.'
-      )
+      if (!librasBtn) return false
+
+      const clickable =
+        librasBtn.querySelector<HTMLElement>('button, [role="button"], img') ||
+        librasBtn
+
+      clickable.click()
+      if (clickable !== librasBtn) {
+        librasBtn.click()
+      }
+      return true
     }
+
+    if (tryClickLibras()) {
+      announce('Acionando tradutor VLibras.')
+      return
+    }
+
+    window.setTimeout(() => {
+      if (tryClickLibras()) {
+        announce('Acionando tradutor VLibras.')
+      } else {
+        announce(
+          'Widget VLibras não detectado nesta página. Verifique se o script do VLibras está carregado.'
+        )
+        alert(
+          'Para ativar o intérprete em Libras, certifique-se de que o script do VLibras esteja incluído na página e não esteja bloqueado.'
+        )
+      }
+    }, 600)
   }
 
   const fontScalePercent =
@@ -236,12 +371,10 @@ export default function AccessibilityWidget({
 
   return (
     <div className="a11y-widget-root">
-      {/* Região viva para leitores de tela */}
       <span className="a11y-sr-only" role="status" aria-live="polite">
         {announcement}
       </span>
 
-      {/* Botão flutuante principal */}
       <button
         ref={triggerRef}
         type="button"
@@ -276,7 +409,6 @@ export default function AccessibilityWidget({
         <span className="a11y-fab-label">Acessibilidade</span>
       </button>
 
-      {/* Painel de opções */}
       {open && (
         <div
           id="a11y-drawer"
@@ -306,7 +438,6 @@ export default function AccessibilityWidget({
           </div>
 
           <div className="a11y-panel-body">
-            {/* Tamanho da fonte */}
             <div className="a11y-group">
               <div className="a11y-group-head">
                 <span>Tamanho do texto</span>
@@ -336,8 +467,51 @@ export default function AccessibilityWidget({
               </div>
             </div>
 
-            {/* Alternâncias visuais e de leitura */}
             <div className="a11y-toggles">
+              <button
+                type="button"
+                className={`a11y-toggle-btn ${isSpeaking ? 'is-active' : ''}`}
+                aria-pressed={isSpeaking}
+                onClick={handleToggleSpeech}
+              >
+                <span>Ouvir texto (leitura em voz alta)</span>
+                <small>{isSpeaking ? 'Parar' : 'Ouvir'}</small>
+              </button>
+
+              <button
+                type="button"
+                className={`a11y-toggle-btn ${settings.dyslexiaFont ? 'is-active' : ''}`}
+                aria-pressed={settings.dyslexiaFont}
+                onClick={() =>
+                  updateToggle('dyslexiaFont', 'Fonte amigável para dislexia')
+                }
+              >
+                <span>Fonte amigável para dislexia</span>
+                <small>{settings.dyslexiaFont ? 'Ativo' : 'Off'}</small>
+              </button>
+
+              <button
+                type="button"
+                className={`a11y-toggle-btn ${settings.strongFocus ? 'is-active' : ''}`}
+                aria-pressed={settings.strongFocus}
+                onClick={() =>
+                  updateToggle('strongFocus', 'Destaque de foco')
+                }
+              >
+                <span>Destaque de foco</span>
+                <small>{settings.strongFocus ? 'Ativo' : 'Off'}</small>
+              </button>
+
+              <button
+                type="button"
+                className={`a11y-toggle-btn ${settings.darkMode ? 'is-active' : ''}`}
+                aria-pressed={settings.darkMode}
+                onClick={() => updateToggle('darkMode', 'Modo escuro')}
+              >
+                <span>Modo escuro</span>
+                <small>{settings.darkMode ? 'Ativo' : 'Off'}</small>
+              </button>
+
               <button
                 type="button"
                 className={`a11y-toggle-btn ${settings.highContrast ? 'is-active' : ''}`}
@@ -381,19 +555,8 @@ export default function AccessibilityWidget({
                 <span>Reduzir animações</span>
                 <small>{settings.reduceMotion ? 'Ativo' : 'Off'}</small>
               </button>
-
-              <button
-                type="button"
-                className={`a11y-toggle-btn ${settings.darkMode ? 'is-active' : ''}`}
-                aria-pressed={settings.darkMode}
-                onClick={() => updateToggle('darkMode', 'Modo escuro')}
-              >
-                <span>Modo escuro</span>
-                <small>{settings.darkMode ? 'Ativo' : 'Off'}</small>
-              </button>
             </div>
 
-            {/* VLibras */}
             <button
               type="button"
               className="a11y-libras-btn"
