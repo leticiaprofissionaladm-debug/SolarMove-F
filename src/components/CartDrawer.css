@@ -1,181 +1,152 @@
 .checkout-payment {
-    margin-top: 18px;
-    padding: 16px;
-    border-radius: 14px;
-    background-color: #faf7f5;
-    border: 1px solid #dfd3c8;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  
-  .checkout-payment strong {
-    font-size: 0.96rem;
-    font-weight: 700;
-    color: #4a252d;
-    line-height: 1.3;
-  }
-  
-  .checkout-payment label {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: #3b5e4d;
-    margin: 0;
-  }
-  
-  .checkout-payment select {
-    width: 100%;
-    padding: 10px 12px;
-    border-radius: 10px;
-    border: 1px solid #c8b8ab;
-    background-color: #ffffff;
-    color: #2b211e;
-    font-size: 0.92rem;
-  }
-  
-  .checkout-payment p {
-    margin: 0;
-    font-size: 0.84rem;
-    line-height: 1.45;
-    color: #4a3f3b;
-  }
-  
-  .checkout-payment p strong {
-    color: #c86d51;
-    font-size: 0.86rem;
-  }
-  .checkout-payment {
-    margin-top: 18px;
-    padding: 16px;
-    border-radius: 14px;
-    background-color: #faf7f5;
-    border: 1px solid #dfd3c8;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  
-  .checkout-payment strong {
-    font-size: 0.96rem;
-    font-weight: 700;
-    color: #4a252d;
-    line-height: 1.3;
-  }
-  
-  .checkout-payment label {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: #3b5e4d;
-    margin: 0;
-  }
-  
-  .checkout-payment select {
-    width: 100%;
-    padding: 10px 12px;
-    border-radius: 10px;
-    border: 1px solid #c8b8ab;
-    background-color: #ffffff;
-    color: #2b211e;
-    font-size: 0.92rem;
-  }
-  
-  .checkout-payment p {
-    margin: 0;
-    font-size: 0.84rem;
-    line-height: 1.45;
-    color: #4a3f3b;
-  }
-  
-  .checkout-payment p strong {
-    color: #8f3b22;
-    font-size: 0.86rem;
-  }
-  
-  .shipping-options {
-    margin: 14px 0 16px;
-    padding: 14px;
-    padding-right: 22px; /* respiro extra para não encostar em botões flutuantes na lateral */
-    border-radius: 14px;
-    background-color: #faf7f5;
-    border: 1px solid #dfd3c8;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  
-  .shipping-options h4 {
-    margin: 0 0 2px;
-    font-size: 0.92rem;
-    font-weight: 700;
-    color: #4a252d;
-  }
-  
-  .shipping-option {
-    display: flex;
-    flex-direction: row;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 12px;
-    border-radius: 10px;
-    border: 1px solid #dfd3c8;
-    background-color: #ffffff;
-    cursor: pointer;
-    transition: border-color 0.2s ease, background-color 0.2s ease;
-  }
-  
-  .shipping-option:hover {
-    border-color: #8f3b22;
-  }
-  
-  .shipping-option.selected {
-    border-color: #8f3b22;
-    background-color: #fff6f2;
-  }
-  
-  .shipping-option input[type="radio"] {
-    width: auto;
-    margin: 3px 0 0;
-    accent-color: #8f3b22;
-    flex-shrink: 0;
-    cursor: pointer;
-  }
-  
-  .shipping-option > div {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex: 1;
-    min-width: 0;
-  }
-  
-  .shipping-option b {
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: #4a252d;
-    line-height: 1.3;
-  }
-  
-  .shipping-option small {
-    display: inline-block;
-    align-self: flex-start;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background-color: rgba(59, 94, 77, 0.14);
-    color: #2f4d3e;
-    font-size: 0.78rem;
-    font-weight: 600;
-    line-height: 1.3;
-  }
-  
-  .shipping-option p {
-    margin: 2px 0 0;
-    font-size: 0.82rem;
-    line-height: 1.4;
-    color: #4a3f3b;
-  }
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 14px;
+  background-color: #faf7f5;
+  border: 1px solid #dfd3c8;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.checkout-payment strong {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #4a252d;
+  line-height: 1.3;
+}
+
+.checkout-payment label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #3b5e4d;
+  margin: 0;
+}
+
+.checkout-payment select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #c8b8ab;
+  background-color: #ffffff;
+  color: #2b211e;
+  font-size: 0.95rem;
+  box-sizing: border-box;
+}
+
+.checkout-payment select:focus-visible {
+  outline: 2px solid #8f3b22;
+  outline-offset: 2px;
+}
+
+.checkout-payment p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: #4a3f3b;
+  overflow-wrap: break-word;
+}
+
+.checkout-payment p strong {
+  color: #8f3b22;
+  font-size: 0.86rem;
+}
+
+.shipping-options {
+  margin: 14px 0 16px;
+  padding: 14px 20px 14px 14px;
+  border-radius: 14px;
+  background-color: #faf7f5;
+  border: 1px solid #dfd3c8;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.shipping-options h4 {
+  margin: 0 0 2px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #4a252d;
+}
+
+.shipping-option {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #dfd3c8;
+  background-color: #ffffff;
+  cursor: pointer;
+  min-width: 0;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.shipping-option:hover {
+  border-color: #8f3b22;
+}
+
+.shipping-option:has(input[type="radio"]:focus-visible) {
+  outline: 2px solid #8f3b22;
+  outline-offset: 2px;
+}
+
+.shipping-option.selected {
+  border-color: #8f3b22;
+  background-color: #fff6f2;
+}
+
+.shipping-option input[type="radio"] {
+  width: auto;
+  margin: 3px 0 0;
+  accent-color: #8f3b22;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.shipping-option > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.shipping-option b {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #4a252d;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+.shipping-option small {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: rgba(59, 94, 77, 0.14);
+  color: #264033;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.shipping-option p {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: #4a3f3b;
+  overflow-wrap: break-word;
+}
