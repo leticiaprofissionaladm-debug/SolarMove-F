@@ -1,0 +1,9 @@
+node -v
+v22.19.0
+
+npm -v
+11.6.0
+
+git --version
+git version 2.41.0.windows.3
+
