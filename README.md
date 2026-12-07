@@ -54,33 +54,3 @@ VITE_API_URL=https://solarmove-b.onrender.com
 Banco de Dados, Migrations e Seed
 
 No frontend (SolarMove-F): a aplicação consome os endpoints da API configurada em VITE_API_URL e não executa comandos diretos de banco de dados.
-
-No backend (SolarMove-B) / ambiente integrado: quando houver banco de dados configurado no serviço de API, aplique as migrations e o seed conforme a documentação do repositório do backend antes de iniciar os fluxos que dependem de dados persistidos:
-
-# Exemplo de comandos executados no projeto de backend / banco
-npx prisma migrate deploy
-npx prisma db seed
-
-
-Execução, Testes e Build
-
-# Iniciar ambiente de desenvolvimento
-npm run dev
-
-# Executar testes automatizados (quando configurados no projeto)
-npm test
-
-# Gerar build de produção (pasta dist/)
-npm run build
-
-# Pré-visualizar o build de produção localmente
-npm run preview
-
-
-Publicação
-
-A aplicação é publicada no Render em https://solarmove-f.onrender.com:
-
-Deploy automático: envios para a branch configurada (git push origin main) disparam o build automaticamente quando o Auto-Deploy está ativado no serviço.
-
-Deploy manual: no painel do Render, abra o serviço → Deploys → Manual Deploy → Deploy latest commit e acompanhe os logs até a conclusão.
