@@ -12,7 +12,7 @@ const DEFAULT_LOOKS: HeroLookItem[] = [
   {
     name: 'Preto e Rosa',
     piece: 'Macaquinho',
-    image: '/looks/look-preto.jpeg',
+    image: '/looks/look-preto.jpg',
     color: '#9BAA70',
   },
   {
@@ -30,7 +30,7 @@ const DEFAULT_LOOKS: HeroLookItem[] = [
   {
     name: 'Branco',
     piece: 'Camisetas',
-    image: '/looks/look-branco.jpeg',
+    image: '/looks/look-branco.jpg',
     color: '#DDA4C4',
   },
   {
