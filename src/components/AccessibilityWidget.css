@@ -433,3 +433,6 @@ html.a11y-dark-mode select:not(.a11y-widget-root *) {
   max-height: 48px !important;
   object-fit: contain !important;
 }
+[vw] [vw-access-button] {
+  display: none !important;
+}

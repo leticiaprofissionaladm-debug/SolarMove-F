@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { brl, useStore } from "../store-helpers";
+import React, { useEffect, useRef, useState } from 'react'
+import { brl, useStore } from '../store-helpers'
 import type { OrderStatus } from '../store'
 
 const customerOrderStatusLabels: Record<OrderStatus, string> = {
@@ -33,12 +33,7 @@ export default function CustomerOrdersModal({
   const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null)
   const [ordersFeedback, setOrdersFeedback] = useState<string | null>(null)
 
-  if (!open || !currentCustomer) return null
-
-  const myOrders = [...orders].sort(
-    (a, b) =>
-      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  )
+  const closeBtnRef = useRef<HTMLButtonElement>(null)
 
   const resetCommentForm = () => {
     setCommentingKey(null)
@@ -51,6 +46,35 @@ export default function CustomerOrdersModal({
     setOrdersFeedback(null)
     onClose()
   }
+
+  useEffect(() => {
+    if (!open || !currentCustomer) return
+
+    const previousFocus = document.activeElement as HTMLElement | null
+    closeBtnRef.current?.focus()
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        resetCommentForm()
+        setOrdersFeedback(null)
+        onClose()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      previousFocus?.focus()
+    }
+  }, [open, currentCustomer, onClose])
+
+  if (!open || !currentCustomer) return null
+
+  const myOrders = [...orders].sort(
+    (a, b) =>
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  )
 
   const handleToggleComment = (itemKey: string) => {
     setOrdersFeedback(null)
@@ -119,6 +143,9 @@ export default function CustomerOrdersModal({
       onClick={handleClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="customer-orders-modal-title"
         style={{
           background: '#fff',
           color: '#18181b',
@@ -144,18 +171,25 @@ export default function CustomerOrdersModal({
           }}
         >
           <div>
-            <h3 style={{ margin: 0 }}>Meus pedidos</h3>
+            <h3 id="customer-orders-modal-title" style={{ margin: 0 }}>
+              Meus pedidos
+            </h3>
             <small style={{ color: '#52525b' }}>{currentCustomer.name}</small>
           </div>
 
-          <button type="button" className="ghost" onClick={handleClose}>
+          <button
+            ref={closeBtnRef}
+            type="button"
+            className="ghost"
+            onClick={handleClose}
+          >
             Fechar
           </button>
         </div>
 
         {ordersFeedback && (
           <p
-            role="status"
+            aria-live="polite"
             style={{
               margin: '0 0 14px',
               padding: '10px 12px',
@@ -180,6 +214,7 @@ export default function CustomerOrdersModal({
             {myOrders.map(order => {
               const isDelivered = order.status === 'entregue'
               const isDeleting = deletingOrderId === order.id
+              const orderLabel = order.code || order.id
 
               return (
                 <article
@@ -199,7 +234,7 @@ export default function CustomerOrdersModal({
                       marginBottom: 8,
                     }}
                   >
-                    <strong>{order.code || order.id}</strong>
+                    <strong>{orderLabel}</strong>
                     <span>
                       {customerOrderStatusLabels[order.status] ?? order.status}
                     </span>
@@ -400,6 +435,7 @@ export default function CustomerOrdersModal({
                       type="button"
                       className="link"
                       disabled={isDeleting}
+                      aria-label={`Excluir pedido ${orderLabel}`}
                       onClick={() => handleDeleteOrder(order.id, order.code)}
                       style={{
                         color: '#c86d51',

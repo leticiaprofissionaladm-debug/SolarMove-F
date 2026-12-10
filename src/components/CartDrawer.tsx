@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react'
-import { WHATSAPP } from "../store";
-import { useStore, brl } from "../store-helpers";import {
+import React, { useEffect, useRef, useState } from 'react'
+import { WHATSAPP } from '../store'
+import { useStore, brl } from '../store-helpers'
+import {
   quoteShipping,
   type ShippingMethod,
   type ShippingOption,
@@ -91,6 +92,8 @@ export default function CartDrawer({
   const [shippingError, setShippingError] = useState('')
   const [loadingShipping, setLoadingShipping] = useState(false)
 
+  const closeBtnRef = useRef<HTMLButtonElement>(null)
+
   const safeCart = cart ?? []
   const safeProducts = products ?? []
 
@@ -126,6 +129,26 @@ export default function CartDrawer({
       phone: prev.phone || currentCustomer.phone || '',
     }))
   }, [currentCustomer])
+
+  useEffect(() => {
+    if (!open) return
+
+    const previousFocus = document.activeElement as HTMLElement | null
+    closeBtnRef.current?.focus()
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onClose()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      previousFocus?.focus()
+    }
+  }, [open, onClose])
 
   const lines = safeCart.flatMap((c, idx) => {
     const p = safeProducts.find(x => x.id === c.productId)
@@ -409,20 +432,24 @@ export default function CartDrawer({
       <div
         className="overlay"
         onClick={onClose}
+        aria-hidden="true"
       />
 
       <aside
         className="drawer open"
-        aria-label="Sacola e finalização do pedido"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cart-drawer-title"
       >
         <header>
-          <h3>Sua sacola</h3>
+          <h3 id="cart-drawer-title">Sua sacola</h3>
 
           <button
+            ref={closeBtnRef}
             type="button"
             className="x"
             onClick={onClose}
-            aria-label="Fechar"
+            aria-label="Fechar sacola"
           >
             ×
           </button>
@@ -454,6 +481,8 @@ export default function CartDrawer({
                       <img
                         src={item.thumbSrc}
                         alt={item.p.name}
+                        loading="lazy"
+                        decoding="async"
                         style={{
                           width: '100%',
                           height: '100%',
@@ -477,7 +506,7 @@ export default function CartDrawer({
                         onClick={() =>
                           setQty(item.idx, item.qty - 1)
                         }
-                        aria-label="Diminuir quantidade"
+                        aria-label={`Diminuir quantidade de ${item.p.name}`}
                       >
                         −
                       </button>
@@ -489,7 +518,7 @@ export default function CartDrawer({
                         onClick={() =>
                           setQty(item.idx, item.qty + 1)
                         }
-                        aria-label="Aumentar quantidade"
+                        aria-label={`Aumentar quantidade de ${item.p.name}`}
                       >
                         +
                       </button>
@@ -562,12 +591,14 @@ export default function CartDrawer({
                   placeholder="000.000.000-00"
                   inputMode="numeric"
                   maxLength={14}
+                  aria-invalid={cpfHasError}
+                  aria-describedby={cpfHasError ? 'cpf-error' : undefined}
                   required
                 />
               </label>
 
               {cpfHasError && (
-                <p className="cep-status error" role="status">
+                <p id="cpf-error" className="cep-status error" aria-live="polite">
                   CPF inválido. Confira os números digitados.
                 </p>
               )}
@@ -615,7 +646,7 @@ export default function CartDrawer({
                         ? 'loading'
                         : 'error'
                   }`}
-                  role="status"
+                  aria-live="polite"
                 >
                   {loadingCep && '⌛ '}
                   {cepStatus}
@@ -623,13 +654,13 @@ export default function CartDrawer({
               )}
 
               {loadingShipping && (
-                <p className="cep-status loading" role="status">
+                <p className="cep-status loading" aria-live="polite">
                   ⌛ Calculando opções de frete...
                 </p>
               )}
 
               {shippingError && !loadingShipping && (
-                <p className="cep-status error" role="status">
+                <p className="cep-status error" aria-live="polite">
                   {shippingError}
                 </p>
               )}

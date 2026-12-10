@@ -16,7 +16,24 @@ export interface AccessibilitySettings {
   lang: SiteLang
 }
 
+interface VlibrasWidgetInstance {
+  new (rootPath: string): unknown
+}
+
+declare global {
+  interface Window {
+    VLibras?: {
+      Widget: VlibrasWidgetInstance
+    }
+    VLibrasWidget?: {
+      initBtn?: HTMLElement | null
+    }
+  }
+}
+
 const STORAGE_KEY = 'solar_move_accessibility_v1'
+const VLIBRAS_SCRIPT_ID = 'solarmove-vlibras-plugin-js'
+const VLIBRAS_ROOT_ATTR = 'data-solarmove-vlibras-root'
 
 const DEFAULT_SETTINGS: AccessibilitySettings = {
   fontScale: 'normal',
@@ -42,6 +59,78 @@ function loadSettings(): AccessibilitySettings {
   } catch {
     return DEFAULT_SETTINGS
   }
+}
+
+function ensureVlibrasMount(): HTMLElement | null {
+  let root = document.querySelector<HTMLElement>('[vw]')
+
+  if (!root) {
+    root = document.createElement('div')
+    root.setAttribute('vw', '')
+    root.setAttribute(VLIBRAS_ROOT_ATTR, 'true')
+    root.className = 'enabled'
+
+    const accessBtn = document.createElement('div')
+    accessBtn.setAttribute('vw-access-button', '')
+    accessBtn.className = 'active'
+
+    const pluginWrapper = document.createElement('div')
+    pluginWrapper.setAttribute('vw-plugin-wrapper', '')
+
+    const topWrapper = document.createElement('div')
+    topWrapper.className = 'vw-plugin-top-wrapper'
+
+    pluginWrapper.appendChild(topWrapper)
+    root.appendChild(accessBtn)
+    root.appendChild(pluginWrapper)
+    document.body.appendChild(root)
+  } else if (!root.classList.contains('enabled')) {
+    root.classList.add('enabled')
+  }
+
+  return root
+}
+
+function initVlibrasWidgetIfReady() {
+  if (window.VLibras?.Widget && !window.VLibrasWidget?.initBtn) {
+    new window.VLibras.Widget('https://vlibras.gov.br/app')
+  }
+}
+
+function ensureVlibrasScript(onReady?: () => void) {
+  ensureVlibrasMount()
+
+  if (window.VLibras?.Widget) {
+    initVlibrasWidgetIfReady()
+    onReady?.()
+    return
+  }
+
+  const existingScript = document.querySelector<HTMLScriptElement>(
+    `#${VLIBRAS_SCRIPT_ID}, script[src*="vlibras.gov.br/app/vlibras-plugin.js"]`
+  )
+
+  if (existingScript) {
+    existingScript.addEventListener(
+      'load',
+      () => {
+        initVlibrasWidgetIfReady()
+        onReady?.()
+      },
+      { once: true }
+    )
+    return
+  }
+
+  const script = document.createElement('script')
+  script.id = VLIBRAS_SCRIPT_ID
+  script.src = 'https://vlibras.gov.br/app/vlibras-plugin.js'
+  script.async = true
+  script.onload = () => {
+    initVlibrasWidgetIfReady()
+    onReady?.()
+  }
+  document.body.appendChild(script)
 }
 
 function fixVlibrasImageRatio() {
@@ -327,6 +416,11 @@ export default function AccessibilityWidget({
     fixVlibrasImageRatio()
 
     const tryClickLibras = (): boolean => {
+      if (window.VLibrasWidget?.initBtn) {
+        window.VLibrasWidget.initBtn.click()
+        return true
+      }
+
       const librasBtn = document.querySelector<HTMLElement>(
         '[vw-access-button], .vw-access-button, [data-vw-access-button]'
       )
@@ -343,6 +437,15 @@ export default function AccessibilityWidget({
       return true
     }
 
+    ensureVlibrasScript(() => {
+      window.setTimeout(() => {
+        if (tryClickLibras()) {
+          fixVlibrasImageRatio()
+          announce('Intérprete VLibras acionado.')
+        }
+      }, 150)
+    })
+
     if (tryClickLibras()) {
       announce('Acionando tradutor VLibras.')
       return
@@ -350,16 +453,14 @@ export default function AccessibilityWidget({
 
     window.setTimeout(() => {
       if (tryClickLibras()) {
+        fixVlibrasImageRatio()
         announce('Acionando tradutor VLibras.')
       } else {
         announce(
-          'Widget VLibras não detectado nesta página. Verifique se o script do VLibras está carregado.'
-        )
-        alert(
-          'Para ativar o intérprete em Libras, certifique-se de que o script do VLibras esteja incluído na página e não esteja bloqueado.'
+          'Não foi possível abrir o VLibras agora. Tente novamente em instantes.'
         )
       }
-    }, 600)
+    }, 800)
   }
 
   const fontScalePercent =
