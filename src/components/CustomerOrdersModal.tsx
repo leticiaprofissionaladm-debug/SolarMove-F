@@ -12,6 +12,8 @@ const customerOrderStatusLabels: Record<OrderStatus, string> = {
   cancelado: 'Cancelado',
 }
 
+type OrdersTab = 'active' | 'cancelled'
+
 function cleanColorName(color: string): string {
   return color.split(/[;:#]/)[0].trim()
 }
@@ -25,13 +27,15 @@ export default function CustomerOrdersModal({
   open,
   onClose,
 }: CustomerOrdersModalProps) {
-  const { orders, removeOrder, addReview, currentCustomer } = useStore()
+  const { orders, cancelOrder, addReview, currentCustomer } = useStore()
 
+  const [activeTab, setActiveTab] = useState<OrdersTab>('active')
   const [commentingKey, setCommentingKey] = useState<string | null>(null)
   const [rating, setRating] = useState<number>(5)
   const [commentText, setCommentText] = useState<string>('')
-  const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null)
+  const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null)
   const [ordersFeedback, setOrdersFeedback] = useState<string | null>(null)
+  const [ordersError, setOrdersError] = useState<string | null>(null)
 
   const closeBtnRef = useRef<HTMLButtonElement>(null)
 
@@ -41,9 +45,15 @@ export default function CustomerOrdersModal({
     setRating(5)
   }
 
+  const clearMessages = () => {
+    setOrdersFeedback(null)
+    setOrdersError(null)
+  }
+
   const handleClose = () => {
     resetCommentForm()
-    setOrdersFeedback(null)
+    clearMessages()
+    setActiveTab('active')
     onClose()
   }
 
@@ -57,7 +67,8 @@ export default function CustomerOrdersModal({
       if (event.key === 'Escape') {
         event.preventDefault()
         resetCommentForm()
-        setOrdersFeedback(null)
+        clearMessages()
+        setActiveTab('active')
         onClose()
       }
     }
@@ -71,13 +82,17 @@ export default function CustomerOrdersModal({
 
   if (!open || !currentCustomer) return null
 
-  const myOrders = [...orders].sort(
+  const sortedOrders = [...orders].sort(
     (a, b) =>
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   )
 
+  const activeOrders = sortedOrders.filter(o => o.status !== 'cancelado')
+  const cancelledOrders = sortedOrders.filter(o => o.status === 'cancelado')
+  const visibleOrders = activeTab === 'active' ? activeOrders : cancelledOrders
+
   const handleToggleComment = (itemKey: string) => {
-    setOrdersFeedback(null)
+    clearMessages()
     if (commentingKey === itemKey) {
       resetCommentForm()
       return
@@ -103,28 +118,42 @@ export default function CustomerOrdersModal({
     })
 
     resetCommentForm()
+    setOrdersError(null)
     setOrdersFeedback('Comentário adicionado ao produto!')
   }
 
-  const handleDeleteOrder = async (orderId: string, orderCode?: string) => {
+  const handleCancelOrder = async (orderId: string, orderCode?: string) => {
     const label = orderCode || orderId
     const confirmed = window.confirm(
-      `Deseja realmente excluir o pedido ${label}?`,
+      `Deseja realmente cancelar o pedido ${label}?`,
     )
     if (!confirmed) return
 
-    setOrdersFeedback(null)
-    setDeletingOrderId(orderId)
+    clearMessages()
+    setCancellingOrderId(orderId)
 
-    const removed = await removeOrder(orderId)
+    try {
+      const cancelled = await cancelOrder(orderId)
 
-    setDeletingOrderId(null)
-
-    if (removed) {
-      if (commentingKey?.startsWith(`${orderId}-`)) {
-        setCommentingKey(null)
+      if (cancelled) {
+        if (commentingKey?.startsWith(`${orderId}-`)) {
+          setCommentingKey(null)
+        }
+        setOrdersFeedback(`Pedido ${label} cancelado.`)
+        setActiveTab('cancelled')
+      } else {
+        setOrdersError(
+          `Não foi possível cancelar o pedido ${label}. Verifique suas permissões ou tente novamente.`,
+        )
       }
-      setOrdersFeedback(`Pedido ${label} excluído.`)
+    } catch (error) {
+      setOrdersError(
+        error instanceof Error
+          ? error.message
+          : `Não foi possível cancelar o pedido ${label}.`,
+      )
+    } finally {
+      setCancellingOrderId(null)
     }
   }
 
@@ -165,7 +194,7 @@ export default function CustomerOrdersModal({
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 12,
-            marginBottom: 16,
+            marginBottom: 14,
             borderBottom: '1px solid #e4e4e7',
             paddingBottom: 12,
           }}
@@ -187,6 +216,63 @@ export default function CustomerOrdersModal({
           </button>
         </div>
 
+        <div
+          role="tablist"
+          aria-label="Filtrar pedidos"
+          style={{
+            display: 'flex',
+            gap: 8,
+            marginBottom: 14,
+          }}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'active'}
+            className={activeTab === 'active' ? 'solar-button' : 'ghost'}
+            onClick={() => {
+              clearMessages()
+              setActiveTab('active')
+            }}
+            style={{ padding: '6px 12px', fontSize: 13 }}
+          >
+            Ativos ({activeOrders.length})
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'cancelled'}
+            className={activeTab === 'cancelled' ? 'solar-button' : 'ghost'}
+            onClick={() => {
+              clearMessages()
+              setActiveTab('cancelled')
+            }}
+            style={{ padding: '6px 12px', fontSize: 13 }}
+          >
+            Cancelados ({cancelledOrders.length})
+          </button>
+        </div>
+
+        {ordersError && (
+          <p
+            role="alert"
+            aria-live="polite"
+            style={{
+              margin: '0 0 14px',
+              padding: '10px 12px',
+              borderRadius: 8,
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              color: '#991b1b',
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            {ordersError}
+          </p>
+        )}
+
         {ordersFeedback && (
           <p
             aria-live="polite"
@@ -205,15 +291,20 @@ export default function CustomerOrdersModal({
           </p>
         )}
 
-        {myOrders.length === 0 ? (
+        {visibleOrders.length === 0 ? (
           <p style={{ color: '#52525b', margin: '16px 0' }}>
-            Você ainda não realizou nenhum pedido por aqui.
+            {activeTab === 'active'
+              ? 'Você não possui pedidos ativos no momento.'
+              : 'Você não possui pedidos cancelados.'}
           </p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {myOrders.map(order => {
+            {visibleOrders.map(order => {
               const isDelivered = order.status === 'entregue'
-              const isDeleting = deletingOrderId === order.id
+              const canCancel =
+                order.status === 'aguardando_confirmacao' ||
+                order.status === 'aguardando_pagamento'
+              const isCancelling = cancellingOrderId === order.id
               const orderLabel = order.code || order.id
 
               return (
@@ -425,26 +516,35 @@ export default function CustomerOrdersModal({
                   <div
                     style={{
                       display: 'flex',
-                      justifyContent: 'flex-end',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 12,
                       marginTop: 12,
                       paddingTop: 10,
                       borderTop: '1px solid #f4f4f5',
                     }}
                   >
-                    <button
-                      type="button"
-                      className="link"
-                      disabled={isDeleting}
-                      aria-label={`Excluir pedido ${orderLabel}`}
-                      onClick={() => handleDeleteOrder(order.id, order.code)}
-                      style={{
-                        color: '#c86d51',
-                        fontWeight: 600,
-                        fontSize: 13,
-                      }}
-                    >
-                      {isDeleting ? 'Excluindo...' : 'Excluir pedido'}
-                    </button>
+                    <div style={{ fontSize: 14 }}>
+                      <span style={{ color: '#52525b' }}>Total da compra: </span>
+                      <strong>{brl(order.total)}</strong>
+                    </div>
+
+                    {canCancel && (
+                      <button
+                        type="button"
+                        className="link"
+                        disabled={isCancelling}
+                        aria-label={`Cancelar pedido ${orderLabel}`}
+                        onClick={() => handleCancelOrder(order.id, order.code)}
+                        style={{
+                          color: '#c86d51',
+                          fontWeight: 600,
+                          fontSize: 13,
+                        }}
+                      >
+                        {isCancelling ? 'Cancelando...' : 'Cancelar pedido'}
+                      </button>
+                    )}
                   </div>
                 </article>
               )

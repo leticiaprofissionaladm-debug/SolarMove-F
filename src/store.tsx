@@ -30,6 +30,7 @@ import {
   createOrder as createOrderApi,
   getMyOrders as getMyOrdersApi,
   getAllOrders as getAllOrdersApi,
+  cancelMyOrder as cancelMyOrderApi,
   updateOrderStatus as updateOrderStatusApi,
   updatePaymentStatus as updatePaymentStatusApi,
   deleteOrder as deleteOrderApi,
@@ -298,6 +299,7 @@ export type Ctx = {
   ) => Promise<Order | null>
   loadMyOrders: () => Promise<void>
   loadAllOrders: () => Promise<void>
+  cancelOrder: (id: string) => Promise<boolean>
   updateOrderStatus: (id: string, status: OrderStatus) => Promise<boolean>
   updatePaymentStatus: (id: string, status: PaymentStatus) => Promise<boolean>
   removeOrder: (id: string) => Promise<boolean>
@@ -836,6 +838,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     loadAllOrders: async () => {
       const list = await getAllOrdersApi()
       setOrders(Array.isArray(list) ? list.map(item => mapApiOrderToOrder(item)) : [])
+    },
+
+    cancelOrder: async id => {
+      try {
+        const found = orders.find(o => o.id === id || o.code === id)
+        const targetId = found?.id ?? id
+
+        const updated = await cancelMyOrderApi(targetId)
+        const mapped = mapApiOrderToOrder(updated)
+
+        setOrders(prev =>
+          prev.map(item =>
+            item.id === targetId || item.code === id ? mapped : item
+          )
+        )
+
+        await refreshProducts()
+        return true
+      } catch (error) {
+        alert(
+          error instanceof Error
+            ? error.message
+            : 'Não foi possível cancelar o pedido.'
+        )
+        return false
+      }
     },
 
     updateOrderStatus: async (id, status) => {

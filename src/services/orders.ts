@@ -42,6 +42,7 @@ export type CreateOrderData = {
     state?: string
     reference?: string
   }
+  idempotencyKey?: string
 }
 
 export type ApiOrder = {
@@ -81,6 +82,16 @@ export type ApiOrder = {
   }
 }
 
+function generateIdempotencyKey(): string {
+  if (
+    typeof crypto !== 'undefined' &&
+    typeof crypto.randomUUID === 'function'
+  ) {
+    return crypto.randomUUID()
+  }
+  return `sm-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
+}
+
 export async function quoteShipping(payload: {
   cep: string
   items?: { quantity?: number; weightKg?: number }[]
@@ -95,12 +106,22 @@ export async function quoteShipping(payload: {
   ) as Promise<ShippingQuoteResponse>
 }
 
-export async function createOrder(data: CreateOrderData) {
+export async function createOrder(
+  data: CreateOrderData,
+  idempotencyKey?: string,
+) {
+  const { idempotencyKey: dataKey, ...payload } = data
+  const resolvedKey =
+    idempotencyKey?.trim() || dataKey?.trim() || generateIdempotencyKey()
+
   return apiRequest(
     '/orders',
     {
       method: 'POST',
-      body: JSON.stringify(data),
+      headers: {
+        'Idempotency-Key': resolvedKey,
+      },
+      body: JSON.stringify(payload),
     },
     'customer',
   ) as Promise<ApiOrder>
@@ -164,4 +185,13 @@ export async function deleteOrder(id: string) {
     },
     'admin',
   )
+}
+export async function cancelMyOrder(id: string) {
+  return apiRequest(
+    `/orders/${id}/cancel`,
+    {
+      method: 'PATCH',
+    },
+    'customer',
+  ) as Promise<ApiOrder>
 }
