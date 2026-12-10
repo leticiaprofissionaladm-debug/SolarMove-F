@@ -8,12 +8,8 @@ import {
   requestPasswordReset,
 } from './services/auth'
 
-import {
-  StoreProvider,
-  useStore,
-  WHATSAPP,
-  INSTAGRAM,
-} from './store'
+import { StoreProvider, WHATSAPP, INSTAGRAM } from "./store";
+import { useStore } from "./store-helpers";
 import React from 'react'
 
 const CartDrawer = lazy(() => import('./components/CartDrawer'))

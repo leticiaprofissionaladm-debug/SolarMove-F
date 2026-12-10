@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { useStore, brl, type OrderStatus } from '../../store'
+import { type OrderStatus } from '../../store'
+import { useStore, brl } from '../../store-helpers'
 import './Auth.css'
 
 type AccountProps = {
@@ -46,15 +47,15 @@ export default function Account({
   const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null)
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null)
 
-  const handleToggleComment = (itemKey: string) => {
+  const handleToggleComment = (_itemKey: string,) => {
     setStatusFeedback(null)
-    if (commentingKey === itemKey) {
+    if (commentingKey === _itemKey) {
       setCommentingKey(null)
       setCommentText('')
       setRating(5)
       return
     }
-    setCommentingKey(itemKey)
+    setCommentingKey(_itemKey)
     setCommentText('')
     setRating(5)
   }
@@ -62,7 +63,7 @@ export default function Account({
   const handleReviewSubmit = (
     event: React.FormEvent<HTMLFormElement>,
     productId: string,
-    itemKey: string,
+    _itemKey: string,
   ) => {
     event.preventDefault()
     const trimmed = commentText.trim()

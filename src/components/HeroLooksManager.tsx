@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import {
   createHeroLook,
   deleteHeroLook,
@@ -55,7 +55,7 @@ export default function HeroLooksManager() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editingDefaultIndex, setEditingDefaultIndex] = useState<number | null>(null)
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       setLoading(true)
       const data = await getHeroLooks()
@@ -72,11 +72,21 @@ export default function HeroLooksManager() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
-    load()
-  }, [])
+    let active = true
+    const timerId = window.setTimeout(() => {
+      if (active) {
+        void load()
+      }
+    }, 0)
+
+    return () => {
+      active = false
+      window.clearTimeout(timerId)
+    }
+  }, [load])
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]

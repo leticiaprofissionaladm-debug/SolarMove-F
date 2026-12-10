@@ -1,10 +1,10 @@
 import {
-  createContext,
-  useContext,
   useEffect,
   useState,
 } from 'react'
 import type { ReactNode } from 'react'
+
+import { StoreCtx, stockKey } from './store-helpers'
 
 import {
   customerRegister,
@@ -41,9 +41,6 @@ import {
 
 export const WHATSAPP = '5521974909797'
 export const INSTAGRAM = 'https://instagram.com/solarmovefitness'
-
-export const stockKey = (color: string, size: string) =>
-  `${color}::${size}`
 
 // ===== TIPOS =====
 
@@ -159,18 +156,7 @@ export type AuthResult = {
   role?: 'ADMIN' | 'CUSTOMER'
 }
 
-// ===== FUNÇÕES AUXILIARES =====
-
-export const brl = (n: number) =>
-  n.toLocaleString('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  })
-
-export const avg = (p: Product) =>
-  p.reviews.length
-    ? p.reviews.reduce((s, r) => s + r.rating, 0) / p.reviews.length
-    : 0
+// ===== FUNÇÕES AUXILIARES INTERNAS =====
 
 function mapApiOrderStatus(status: string): OrderStatus {
   switch (status?.toUpperCase()) {
@@ -268,7 +254,7 @@ function mapApiOrderToOrder(
 
 // ===== TIPOS DA LOJA =====
 
-type Ctx = {
+export type Ctx = {
   products: Product[]
   refreshProducts: () => Promise<void>
   saveProduct: (p: Product, categoryId: string) => Promise<boolean>
@@ -305,10 +291,6 @@ type Ctx = {
   logoutCustomer: () => void
   logoutAdmin: () => void
 }
-
-const StoreCtx = createContext<Ctx>(null as unknown as Ctx)
-
-export const useStore = () => useContext(StoreCtx)
 
 // ===== PROVEDOR DA LOJA =====
 
@@ -923,4 +905,3 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     </StoreCtx.Provider>
   )
 }
-

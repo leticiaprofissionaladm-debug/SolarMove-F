@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import React from 'react'
-import { useStore, brl, stockKey } from '../store'
+import { useStore, brl, stockKey } from '../store-helpers'
 import type { Product, Color, OrderStatus } from '../store'
 import AdminCustomers from '../pages/AdminCustomers'
 import HeroLooksManager from '../components/HeroLooksManager'

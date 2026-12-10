@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties, PointerEvent } from 'react'
+import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
 import { getHeroLooks, type HeroLookItem } from '../services/heroLooks'
 import './LooksBanner.css'
 import React from 'react'
@@ -12,12 +12,21 @@ const DEFAULT_LOOKS: HeroLookItem[] = [
   { name: 'Preto e Bege', piece: 'Corta vento', image: '/looks-otimizados/look-casaco.jpg', color: '#62B9C4' },
 ]
 
+type LensState = {
+  x: number
+  y: number
+  px: number
+  py: number
+  on: boolean
+}
+
 export default function LooksBanner() {
   const [looks, setLooks] = useState<HeroLookItem[]>(DEFAULT_LOOKS)
   const [active, setActive] = useState(0)
   const [paused, setPaused] = useState(false)
-  const [lens, setLens] = useState<{ x: number; y: number; on: boolean }>({ x: 0, y: 0, on: false })
+  const [lens, setLens] = useState<LensState>({ x: 0, y: 0, px: 50, py: 50, on: false })
   const stageRef = useRef<HTMLDivElement>(null)
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
 
   useEffect(() => {
     let cancelled = false
@@ -56,13 +65,38 @@ export default function LooksBanner() {
   const moveLens = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse' || !stageRef.current) return
     const r = stageRef.current.getBoundingClientRect()
-    setLens({ x: e.clientX - r.left, y: e.clientY - r.top, on: true })
+    const x = e.clientX - r.left
+    const y = e.clientY - r.top
+    const px = r.width > 0 ? (x / r.width) * 100 : 50
+    const py = r.height > 0 ? (y / r.height) * 100 : 50
+    setLens({ x, y, px, py, on: true })
+  }
+
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (looks.length === 0) return
+    let nextIndex: number | null = null
+
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault()
+      nextIndex = (index + 1) % looks.length
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      nextIndex = (index - 1 + looks.length) % looks.length
+    } else if (e.key === 'Home') {
+      e.preventDefault()
+      nextIndex = 0
+    } else if (e.key === 'End') {
+      e.preventDefault()
+      nextIndex = looks.length - 1
+    }
+
+    if (nextIndex !== null) {
+      setActive(nextIndex)
+      tabRefs.current[nextIndex]?.focus()
+    }
   }
 
   const current = looks[active] ?? DEFAULT_LOOKS[0]
-  const r = stageRef.current?.getBoundingClientRect()
-  const px = r ? (lens.x / r.width) * 100 : 50
-  const py = r ? (lens.y / r.height) * 100 : 50
 
   return (
     <section className="hero" id="inicio" style={{ '--look': current.color } as CSSProperties}>
@@ -108,7 +142,7 @@ export default function LooksBanner() {
               style={{
                 transform: `translate(${lens.x - 80}px, ${lens.y - 80}px)`,
                 backgroundImage: `url(${current.image})`,
-                backgroundPosition: `${px}% ${py}%`,
+                backgroundPosition: `${lens.px}% ${lens.py}%`,
               }}
             />
           )}
@@ -124,10 +158,16 @@ export default function LooksBanner() {
           {looks.map((l, i) => (
             <button
               key={l.id ?? `${l.name}-${i}`}
+              ref={el => {
+                tabRefs.current[i] = el
+              }}
+              type="button"
               role="tab"
               aria-selected={i === active}
+              tabIndex={i === active ? 0 : -1}
               className={`rack-item ${i === active ? 'on' : ''}`}
               onClick={() => setActive(i)}
+              onKeyDown={e => handleTabKeyDown(e, i)}
               style={{ '--c': l.color } as CSSProperties}
             >
               <span className="rack-hook" />

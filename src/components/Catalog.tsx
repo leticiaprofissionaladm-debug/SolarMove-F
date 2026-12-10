@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import React from 'react'
-import { useStore, brl, avg, WHATSAPP, stockKey } from '../store'
+import { useStore, brl, avg, stockKey } from '../store-helpers'
+import { WHATSAPP, type Product } from '../store'
 import { uploadReviewImage } from '../services/products'
-import type { Product } from '../store'
 import '../Catalog.css'
 
 function FilterIcon({ size = 16 }: { size?: number }) {
@@ -104,6 +104,8 @@ function Modal({
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
   const [submittingReview, setSubmittingReview] = useState(false)
 
+  const closeBtnRef = useRef<HTMLButtonElement>(null)
+
   const fav = favs.includes(p.id)
 
   const alreadyReviewed = Boolean(
@@ -150,16 +152,40 @@ function Modal({
   )}`
 
   const previousImage = () => {
+    if (images.length <= 1) return
     setSelectedImage(current =>
       current === 0 ? images.length - 1 : current - 1
     )
   }
 
   const nextImage = () => {
+    if (images.length <= 1) return
     setSelectedImage(current =>
       current === images.length - 1 ? 0 : current + 1
     )
   }
+
+  useEffect(() => {
+    const previousFocus = document.activeElement as HTMLElement | null
+    closeBtnRef.current?.focus()
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        onClose()
+      } else if (e.key === 'ArrowLeft') {
+        previousImage()
+      } else if (e.key === 'ArrowRight') {
+        nextImage()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      previousFocus?.focus()
+    }
+  })
 
   const handlePhotoChange = async (
     e: React.ChangeEvent<HTMLInputElement>
@@ -289,6 +315,7 @@ function Modal({
         onClick={e => e.stopPropagation()}
       >
         <button
+          ref={closeBtnRef}
           type="button"
           className="x"
           onClick={onClose}
@@ -468,6 +495,7 @@ function Modal({
               type="button"
               className={`ghost ${fav ? 'on' : ''}`}
               onClick={() => toggleFav(p.id)}
+              aria-pressed={fav}
             >
               {fav ? '♥ Favoritado' : '♡ Favoritar'}
             </button>
@@ -767,6 +795,7 @@ export default function Catalog({
           type="button"
           className={onlyFavs ? 'on' : ''}
           onClick={() => setOnlyFavs(!onlyFavs)}
+          aria-pressed={onlyFavs}
         >
           ♥ Favoritos ({safeFavs.length})
         </button>
@@ -829,6 +858,7 @@ export default function Catalog({
                 key={c}
                 type="button"
                 onClick={() => setCat(c)}
+                aria-pressed={cat === c}
                 style={{
                   padding: '5px 12px',
                   borderRadius: 999,
@@ -880,6 +910,7 @@ export default function Catalog({
                 key={opt.id}
                 type="button"
                 onClick={() => setPriceRange(opt.id)}
+                aria-pressed={priceRange === opt.id}
                 style={{
                   padding: '5px 12px',
                   borderRadius: 999,
@@ -924,6 +955,7 @@ export default function Catalog({
             <button
               type="button"
               onClick={() => setSelectedColor('Todas')}
+              aria-pressed={selectedColor === 'Todas'}
               style={{
                 padding: '5px 12px',
                 borderRadius: 999,
@@ -1041,7 +1073,7 @@ export default function Catalog({
                   safeFavs.includes(p.id) ? 'on' : ''
                 }`}
                 onClick={() => toggleFav(p.id)}
-                aria-label="Favoritar"
+                aria-label={`Favoritar ${p.name}`}
                 aria-pressed={safeFavs.includes(p.id)}
               >
                 {safeFavs.includes(p.id) ? '♥' : '♡'}
