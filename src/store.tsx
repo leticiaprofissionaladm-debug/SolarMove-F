@@ -42,6 +42,8 @@ import {
 export const WHATSAPP = '5521974909797'
 export const INSTAGRAM = 'https://instagram.com/solarmovefitness'
 
+const PRODUCTS_CACHE_KEY = 'sm_products_cache_v1'
+
 // ===== TIPOS =====
 
 export type Color = {
@@ -157,6 +159,25 @@ export type AuthResult = {
 }
 
 // ===== FUNÇÕES AUXILIARES INTERNAS =====
+
+function readCachedProducts(): Product[] {
+  try {
+    const raw = sessionStorage.getItem(PRODUCTS_CACHE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function writeCachedProducts(list: Product[]) {
+  try {
+    sessionStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(list))
+  } catch {
+    // Ignora erro de cota ou bloqueio de storage
+  }
+}
 
 function mapApiOrderStatus(status: string): OrderStatus {
   switch (status?.toUpperCase()) {
@@ -295,7 +316,7 @@ export type Ctx = {
 // ===== PROVEDOR DA LOJA =====
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [products, setProducts] = useState<Product[]>([])
+  const [products, setProducts] = useState<Product[]>(readCachedProducts)
   const [cart, setCart] = useState<CartItem[]>([])
   const [orders, setOrders] = useState<Order[]>([])
 
@@ -312,18 +333,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const refreshProducts = async () => {
     const data = await getProducts()
-    setProducts(Array.isArray(data) ? data : [])
+    if (Array.isArray(data) && data.length > 0) {
+      setProducts(data)
+      writeCachedProducts(data)
+    } else if (Array.isArray(data)) {
+      setProducts(prev => (prev.length > 0 ? prev : data))
+    }
   }
 
   useEffect(() => {
     let cancelled = false
 
-    const timer = window.setTimeout(() => {
-      if (cancelled) return
-      refreshProducts().catch(() => {
-        // Falha silenciosa no arranque para evitar erro no console
-      })
-    }, 150)
+    refreshProducts().catch(() => {
+      // Falha silenciosa no arranque para evitar erro no console
+    })
 
     const hasToken =
       Boolean(sessionStorage.getItem('sm-customer-token')) ||
@@ -349,7 +372,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     return () => {
       cancelled = true
-      window.clearTimeout(timer)
     }
   }, [])
 

@@ -1,10 +1,9 @@
-
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import React from 'react'
 import './Auth.css'
 
 type LoginProps = {
-  onLogin?: (email: string, password: string) => void
+  onLogin?: (email: string, password: string) => void | Promise<void>
   onRegister?: () => void
   onForgotPassword?: () => void
   onBack?: () => void
@@ -20,9 +19,26 @@ export default function Login({
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [slowNotice, setSlowNotice] = useState(false)
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (!submitting) {
+      setSlowNotice(false)
+      return
+    }
+
+    const timer = window.setTimeout(() => {
+      setSlowNotice(true)
+    }, 2500)
+
+    return () => window.clearTimeout(timer)
+  }, [submitting])
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (submitting) return
+
     setError('')
 
     if (!email.trim() || !password) {
@@ -30,7 +46,18 @@ export default function Login({
       return
     }
 
-    onLogin?.(email.trim(), password)
+    try {
+      setSubmitting(true)
+      await onLogin?.(email.trim(), password)
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível entrar na conta. Tente novamente.',
+      )
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -53,6 +80,7 @@ export default function Login({
             type="button"
             className="auth-back"
             onClick={onBack}
+            disabled={submitting}
           >
             ← Voltar para a loja
           </button>
@@ -73,6 +101,7 @@ export default function Login({
               value={email}
               onChange={e => setEmail(e.target.value)}
               autoComplete="email"
+              disabled={submitting}
               required
             />
 
@@ -82,6 +111,7 @@ export default function Login({
                 type="button"
                 onClick={onForgotPassword}
                 className="auth-text-button"
+                disabled={submitting}
               >
                 Esqueceu a senha?
               </button>
@@ -95,6 +125,7 @@ export default function Login({
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 autoComplete="current-password"
+                disabled={submitting}
                 required
               />
 
@@ -102,17 +133,29 @@ export default function Login({
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                disabled={submitting}
               >
                 {showPassword ? 'Ocultar' : 'Mostrar'}
               </button>
             </div>
 
+            {slowNotice && submitting && (
+              <p role="status" aria-live="polite" className="auth-description">
+                Conectando ao servidor... Isso pode levar alguns segundos.
+              </p>
+            )}
+
             {error && (
               <p className="auth-error" role="alert">{error}</p>
             )}
 
-            <button type="submit" className="auth-submit">
-              Entrar na minha conta
+            <button
+              type="submit"
+              className="auth-submit"
+              disabled={submitting}
+              aria-busy={submitting}
+            >
+              {submitting ? 'Entrando...' : 'Entrar na minha conta'}
             </button>
           </form>
 
@@ -122,7 +165,7 @@ export default function Login({
 
           <p className="auth-register">
             Ainda não tem uma conta?
-            <button type="button" onClick={onRegister}>
+            <button type="button" onClick={onRegister} disabled={submitting}>
               Criar minha conta
             </button>
           </p>

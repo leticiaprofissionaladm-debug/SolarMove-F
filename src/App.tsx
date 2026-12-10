@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import React, { lazy, Suspense, useEffect, useState } from 'react'
 import './App.css'
 
 import LooksBanner from './components/LooksBanner'
@@ -8,9 +8,8 @@ import {
   requestPasswordReset,
 } from './services/auth'
 
-import { StoreProvider, WHATSAPP, INSTAGRAM } from "./store";
-import { useStore } from "./store-helpers";
-import React from 'react'
+import { StoreProvider, WHATSAPP, INSTAGRAM } from './store'
+import { useStore } from './store-helpers'
 
 const CartDrawer = lazy(() => import('./components/CartDrawer'))
 const CustomerOrdersModal = lazy(
@@ -78,13 +77,8 @@ function Shell() {
     'login' | 'register' | 'forgot' | 'reset' | null
   >(() => (isResetRouteActive() ? 'reset' : null))
 
-  const [resetToken, setResetToken] = useState<string>(() =>
-    getResetTokenFromUrl()
-  )
-
-  const [registerRole, setRegisterRole] = useState<'CUSTOMER' | 'ADMIN'>(
-    'CUSTOMER'
-  )
+  const [resetToken] = useState<string>(() => getResetTokenFromUrl())
+  const [registerRole] = useState<'CUSTOMER' | 'ADMIN'>('CUSTOMER')
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
@@ -99,7 +93,6 @@ function Shell() {
   const close = () => setMenuOpen(false)
 
   const count = cart.reduce((sum, item) => sum + item.qty, 0)
-
   const myOrdersCount = currentCustomer ? orders.length : 0
 
   const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(
@@ -143,13 +136,29 @@ function Shell() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!menuOpen) return
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setMenuOpen(false)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [menuOpen])
+
   const applyAuthResult = (result: {
     success: boolean
     message: string
     role?: 'ADMIN' | 'CUSTOMER'
   }) => {
     if (!result.success) {
-      alert(result.message)
+      if (result.message) {
+        alert(result.message)
+      }
       return
     }
 
@@ -159,14 +168,12 @@ function Shell() {
       setViewingStore(false)
       window.location.hash = '#admin'
       setAdmin(true)
-      alert(result.message)
       return
     }
 
     setViewingStore(false)
     clearHashCleanly()
     setAdmin(false)
-    alert(result.message)
   }
 
   const handleLogin = async (email: string, password: string) => {
@@ -190,13 +197,11 @@ function Shell() {
 
   const handleBackToLoginFromReset = () => {
     clearResetUrlCleanly()
-    setResetToken('')
     setAuthPage('login')
   }
 
   const handleBackToStoreFromReset = () => {
     clearResetUrlCleanly()
-    setResetToken('')
     setAuthPage(null)
   }
 
@@ -241,10 +246,7 @@ function Shell() {
       <Suspense fallback={null}>
         <Login
           onLogin={handleLogin}
-          onRegister={() => {
-            setRegisterRole('CUSTOMER')
-            setAuthPage('register')
-          }}
+          onRegister={() => setAuthPage('register')}
           onForgotPassword={() => setAuthPage('forgot')}
           onBack={() => setAuthPage(null)}
         />
@@ -296,7 +298,10 @@ function Shell() {
           <img src="/logo.jpg" alt="Solar Move, moda fitness" />
         </a>
 
-        <nav className={menuOpen ? 'nav-menu active' : 'nav-menu'}>
+        <nav
+          aria-label="Navegação principal"
+          className={menuOpen ? 'nav-menu active' : 'nav-menu'}
+        >
           <a href="#inicio" onClick={close}>Início</a>
           <a href="#colecao" onClick={close}>Coleção</a>
           <a href="#sobre" onClick={close}>Sobre nós</a>
@@ -307,23 +312,26 @@ function Shell() {
           <a
             href="#colecao"
             className="icon-btn"
+            aria-label={`Favoritos (${favs.length} itens)`}
             onClick={() => setOnlyFavs(true)}
           >
             ♥ <b>{favs.length}</b>
           </a>
 
           <button
+            type="button"
             className="icon-btn"
+            aria-label={`Abrir sacola (${count} itens)`}
             onClick={() => setCartOpen(true)}
           >
             Sacola <b>{count}</b>
           </button>
 
           <button
-            className="menu-toggle"
             type="button"
+            className="menu-toggle"
             onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Abrir menu"
+            aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
             aria-expanded={menuOpen}
           >
             ☰
@@ -354,7 +362,6 @@ function Shell() {
                 onClick={() => {
                   setOrdersOpen(false)
                   logoutCustomer()
-                  alert('Você saiu da sua conta.')
                 }}
                 title="Sair da conta"
               >
@@ -456,7 +463,7 @@ function Shell() {
               className="solar-button"
               href={wa}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
               Fale pelo WhatsApp
             </a>
@@ -465,7 +472,7 @@ function Shell() {
               className="ghost"
               href={INSTAGRAM}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
               Conheça nosso Instagram
             </a>
@@ -485,7 +492,7 @@ function Shell() {
             <a
               href={INSTAGRAM}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="sm-footer-instagram"
             >
               @solarmovefitness
@@ -504,7 +511,7 @@ function Shell() {
             <h3>ATENDIMENTO</h3>
             <a href="#perguntas-frequentes">Perguntas frequentes</a>
             <a href="#contato">Fale conosco</a>
-            <a href={wa} target="_blank" rel="noreferrer">
+            <a href={wa} target="_blank" rel="noopener noreferrer">
               WhatsApp
             </a>
           </div>
@@ -523,7 +530,7 @@ function Shell() {
         className="wa-float"
         href={wa}
         target="_blank"
-        rel="noreferrer"
+        rel="noopener noreferrer"
       >
         WhatsApp
       </a>

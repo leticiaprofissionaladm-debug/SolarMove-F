@@ -110,10 +110,10 @@ export async function getProducts(): Promise<Product[]> {
   }
 
   try {
-    return await fetchWithTimeout(25000)
+    return await fetchWithTimeout(8000)
   } catch {
     try {
-      return await fetchWithTimeout(25000)
+      return await fetchWithTimeout(8000)
     } catch {
       return []
     }

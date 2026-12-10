@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import React from 'react'
 import { useStore, brl, avg, stockKey } from '../store-helpers'
 import { WHATSAPP, type Product } from '../store'
@@ -151,19 +151,19 @@ function Modal({
     `Olá! Tenho interesse em: ${p.name} (${color}, tam. ${size})`
   )}`
 
-  const previousImage = () => {
+  const previousImage = useCallback(() => {
     if (images.length <= 1) return
     setSelectedImage(current =>
       current === 0 ? images.length - 1 : current - 1
     )
-  }
+  }, [images.length])
 
-  const nextImage = () => {
+  const nextImage = useCallback(() => {
     if (images.length <= 1) return
     setSelectedImage(current =>
       current === images.length - 1 ? 0 : current + 1
     )
-  }
+  }, [images.length])
 
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null
@@ -185,7 +185,7 @@ function Modal({
       window.removeEventListener('keydown', handleKeyDown)
       previousFocus?.focus()
     }
-  })
+  }, [onClose, previousImage, nextImage])
 
   const handlePhotoChange = async (
     e: React.ChangeEvent<HTMLInputElement>
@@ -1055,7 +1055,6 @@ export default function Catalog({
                   <img
                     src={cover}
                     alt={p.name}
-                    loading="lazy"
                     decoding="async"
                     style={{
                       width: '100%',
