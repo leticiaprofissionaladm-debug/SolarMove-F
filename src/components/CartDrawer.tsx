@@ -93,6 +93,7 @@ export default function CartDrawer({
   const [shippingError, setShippingError] = useState('')
   const [loadingShipping, setLoadingShipping] = useState(false)
 
+  const wasOpenRef = useRef(false)
   const closeBtnRef = useRef<HTMLButtonElement>(null)
   const nameInputRef = useRef<HTMLInputElement>(null)
   const cpfInputRef = useRef<HTMLInputElement>(null)
@@ -137,11 +138,20 @@ export default function CartDrawer({
   }, [currentCustomer])
 
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      wasOpenRef.current = false
+      return
+    }
 
-    setSubmitAttempted(false)
-    const previousFocus = document.activeElement as HTMLElement | null
-    closeBtnRef.current?.focus()
+    const justOpened = !wasOpenRef.current
+    wasOpenRef.current = true
+
+    let previousFocus: HTMLElement | null = null
+    if (justOpened) {
+      setSubmitAttempted(false)
+      previousFocus = document.activeElement as HTMLElement | null
+      closeBtnRef.current?.focus()
+    }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -153,7 +163,9 @@ export default function CartDrawer({
     window.addEventListener('keydown', handleKeyDown)
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
-      previousFocus?.focus()
+      if (justOpened) {
+        previousFocus?.focus()
+      }
     }
   }, [open, onClose])
 
