@@ -84,6 +84,7 @@ export default function CartDrawer({
   const [cepStatus, setCepStatus] = useState('')
   const [loadingCep, setLoadingCep] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [submitAttempted, setSubmitAttempted] = useState(false)
 
   const [shippingOptions, setShippingOptions] = useState<ShippingOption[]>([])
   const [selectedShippingMethod, setSelectedShippingMethod] =
@@ -93,6 +94,15 @@ export default function CartDrawer({
   const [loadingShipping, setLoadingShipping] = useState(false)
 
   const closeBtnRef = useRef<HTMLButtonElement>(null)
+  const nameInputRef = useRef<HTMLInputElement>(null)
+  const cpfInputRef = useRef<HTMLInputElement>(null)
+  const phoneInputRef = useRef<HTMLInputElement>(null)
+  const cepInputRef = useRef<HTMLInputElement>(null)
+  const addressInputRef = useRef<HTMLInputElement>(null)
+  const numberInputRef = useRef<HTMLInputElement>(null)
+  const neighborhoodInputRef = useRef<HTMLInputElement>(null)
+  const cityInputRef = useRef<HTMLInputElement>(null)
+  const stateInputRef = useRef<HTMLInputElement>(null)
 
   const safeCart = cart ?? []
   const safeProducts = products ?? []
@@ -107,12 +117,8 @@ export default function CartDrawer({
     }
 
     window.addEventListener('solar-open-checkout', handleOpenCheckout)
-
     return () => {
-      window.removeEventListener(
-        'solar-open-checkout',
-        handleOpenCheckout
-      )
+      window.removeEventListener('solar-open-checkout', handleOpenCheckout)
     }
   }, [onOpen])
 
@@ -133,6 +139,7 @@ export default function CartDrawer({
   useEffect(() => {
     if (!open) return
 
+    setSubmitAttempted(false)
     const previousFocus = document.activeElement as HTMLElement | null
     closeBtnRef.current?.focus()
 
@@ -152,7 +159,6 @@ export default function CartDrawer({
 
   const lines = safeCart.flatMap((c, idx) => {
     const p = safeProducts.find(x => x.id === c.productId)
-
     if (!p) return []
 
     const thumbSrc = (
@@ -178,73 +184,71 @@ export default function CartDrawer({
   const shippingPrice = selectedShippingOption?.price ?? 0
   const grandTotal = itemsTotal + shippingPrice
 
-  const resetShippingQuote = () => {
-    setShippingOptions([])
-    setSelectedShippingMethod(null)
-    setShippingWeightKg(null)
-    setShippingError('')
-    setLoadingShipping(false)
-  }
+  const cepDigits = customer.cep.replace(/\D/g, '')
+  const cartSignature = safeCart
+    .map(i => `${i.productId}:${i.color}:${i.size}:${i.qty}`)
+    .join('|')
 
-  const fetchShippingQuote = async (digits: string) => {
-    if (digits.length !== 8 || lines.length === 0) {
-      resetShippingQuote()
-      return
-    }
-
-    setLoadingShipping(true)
-    setShippingError('')
-
-    try {
-      const quote = await quoteShipping({
-        cep: digits,
-        items: lines.map(item => ({
-          quantity: item.qty,
-        })),
-      })
-
-      const options = quote.options ?? []
-      setShippingOptions(options)
-      setShippingWeightKg(
-        typeof quote.totalWeightKg === 'number' ? quote.totalWeightKg : null
-      )
-
-      if (options.length === 0) {
-        setSelectedShippingMethod(null)
-        setShippingError('Nenhuma opção de entrega disponível para este CEP.')
-        return
-      }
-
-      setSelectedShippingMethod(prev => {
-        if (prev && options.some(opt => opt.id === prev)) {
-          return prev
-        }
-        return options[0].id
-      })
-    } catch (error) {
+  useEffect(() => {
+    if (cepDigits.length !== 8 || lines.length === 0) {
       setShippingOptions([])
       setSelectedShippingMethod(null)
       setShippingWeightKg(null)
-      setShippingError(
-        error instanceof Error
-          ? error.message
-          : 'Não foi possível calcular o frete para este CEP.'
-      )
-    } finally {
+      setShippingError('')
       setLoadingShipping(false)
-    }
-  }
-
-  useEffect(() => {
-    const digits = customer.cep.replace(/\D/g, '')
-    if (digits.length !== 8) {
-      resetShippingQuote()
       return
     }
 
-    fetchShippingQuote(digits)
+    let active = true
+    setLoadingShipping(true)
+    setShippingError('')
+
+    quoteShipping({
+      cep: cepDigits,
+      items: lines.map(item => ({
+        quantity: item.qty,
+      })),
+    })
+      .then(quote => {
+        if (!active) return
+        const options = quote.options ?? []
+        setShippingOptions(options)
+        setShippingWeightKg(
+          typeof quote.totalWeightKg === 'number' ? quote.totalWeightKg : null
+        )
+
+        if (options.length === 0) {
+          setSelectedShippingMethod(null)
+          setShippingError('Nenhuma opção de entrega disponível para este CEP.')
+          return
+        }
+
+        setSelectedShippingMethod(prev =>
+          prev && options.some(opt => opt.id === prev) ? prev : options[0].id
+        )
+      })
+      .catch(error => {
+        if (!active) return
+        setShippingOptions([])
+        setSelectedShippingMethod(null)
+        setShippingWeightKg(null)
+        setShippingError(
+          error instanceof Error
+            ? error.message
+            : 'Não foi possível calcular o frete para este CEP.'
+        )
+      })
+      .finally(() => {
+        if (active) {
+          setLoadingShipping(false)
+        }
+      })
+
+    return () => {
+      active = false
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lines.length, safeCart.map(i => `${i.productId}:${i.qty}`).join('|')])
+  }, [cepDigits, lines.length, cartSignature])
 
   const updateCustomer = (
     field: keyof typeof customer,
@@ -258,22 +262,15 @@ export default function CartDrawer({
 
   const handleCepChange = async (value: string) => {
     const digits = value.replace(/\D/g, '').slice(0, 8)
-
-    const formattedCep = digits.replace(
-      /^(\d{5})(\d)/,
-      '$1-$2'
-    )
+    const formattedCep = digits.replace(/^(\d{5})(\d)/, '$1-$2')
 
     updateCustomer('cep', formattedCep)
     setCepStatus('')
 
     if (digits.length !== 8) {
       setLoadingCep(false)
-      resetShippingQuote()
       return
     }
-
-    fetchShippingQuote(digits)
 
     setLoadingCep(true)
     setCepStatus('Buscando endereço...')
@@ -296,11 +293,10 @@ export default function CartDrawer({
 
       setCustomer(prev => ({
         ...prev,
-        cep: formattedCep,
-        address: data.logradouro || '',
-        neighborhood: data.bairro || '',
-        city: data.localidade || '',
-        state: data.uf || '',
+        address: data.logradouro || prev.address,
+        neighborhood: data.bairro || prev.neighborhood,
+        city: data.localidade || prev.city,
+        state: data.uf || prev.state,
       }))
 
       setCepStatus('Endereço encontrado com sucesso!')
@@ -316,16 +312,68 @@ export default function CartDrawer({
   const cpfDigits = customer.cpf.replace(/\D/g, '')
   const cpfHasError = cpfDigits.length === 11 && !isValidCpf(customer.cpf)
 
+  const missingChecks: Array<{
+    label: string
+    missing: boolean
+    ref?: React.RefObject<HTMLInputElement | null>
+  }> = [
+    {
+      label: 'Nome completo',
+      missing: customer.name.trim() === '',
+      ref: nameInputRef,
+    },
+    {
+      label: 'CPF válido',
+      missing: !isValidCpf(customer.cpf),
+      ref: cpfInputRef,
+    },
+    {
+      label: 'WhatsApp',
+      missing: customer.phone.trim() === '',
+      ref: phoneInputRef,
+    },
+    {
+      label: 'CEP (8 dígitos)',
+      missing: cepDigits.length !== 8,
+      ref: cepInputRef,
+    },
+    {
+      label: 'Rua ou avenida',
+      missing: customer.address.trim() === '',
+      ref: addressInputRef,
+    },
+    {
+      label: 'Número',
+      missing: customer.number.trim() === '',
+      ref: numberInputRef,
+    },
+    {
+      label: 'Bairro',
+      missing: customer.neighborhood.trim() === '',
+      ref: neighborhoodInputRef,
+    },
+    {
+      label: 'Cidade',
+      missing: customer.city.trim() === '',
+      ref: cityInputRef,
+    },
+    {
+      label: 'Estado (UF)',
+      missing: customer.state.trim() === '',
+      ref: stateInputRef,
+    },
+    {
+      label: 'Opção de entrega',
+      missing: shippingOptions.length > 0 && !selectedShippingMethod,
+    },
+  ]
+
+  const missingFields = missingChecks
+    .filter(item => item.missing)
+    .map(item => item.label)
+
   const formIsValid =
-    customer.name.trim() !== '' &&
-    isValidCpf(customer.cpf) &&
-    customer.phone.trim() !== '' &&
-    customer.cep.replace(/\D/g, '').length === 8 &&
-    customer.address.trim() !== '' &&
-    customer.number.trim() !== '' &&
-    customer.neighborhood.trim() !== '' &&
-    customer.city.trim() !== '' &&
-    customer.state.trim() !== '' &&
+    missingFields.length === 0 &&
     !loadingShipping &&
     (shippingOptions.length === 0 || Boolean(selectedShippingMethod))
 
@@ -375,14 +423,19 @@ export default function CartDrawer({
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    setSubmitAttempted(true)
 
-    if (
-      !formIsValid ||
-      lines.length === 0 ||
-      loadingCep ||
-      loadingShipping ||
-      submitting
-    ) {
+    if (lines.length === 0 || loadingCep || loadingShipping || submitting) {
+      return
+    }
+
+    const firstMissing = missingChecks.find(item => item.missing)
+    if (firstMissing) {
+      firstMissing.ref?.current?.focus()
+      return
+    }
+
+    if (!formIsValid) {
       return
     }
 
@@ -394,7 +447,7 @@ export default function CartDrawer({
           ...customer,
           cpf: cpfDigits,
         },
-        selectedShippingMethod ?? undefined,
+        selectedShippingMethod ?? undefined
       )
 
       if (!order) {
@@ -402,13 +455,9 @@ export default function CartDrawer({
       }
 
       const whatsappUrl = buildWhatsappUrl(order.code || order.id)
+      window.open(whatsappUrl, '_blank', 'noopener,noreferrer')
 
-      window.open(
-        whatsappUrl,
-        '_blank',
-        'noopener,noreferrer'
-      )
-
+      setSubmitAttempted(false)
       clearCart()
       onClose()
     } catch (error) {
@@ -429,11 +478,7 @@ export default function CartDrawer({
 
   return (
     <>
-      <div
-        className="overlay"
-        onClick={onClose}
-        aria-hidden="true"
-      />
+      <div className="overlay" onClick={onClose} aria-hidden="true" />
 
       <aside
         className="drawer open"
@@ -456,17 +501,12 @@ export default function CartDrawer({
         </header>
 
         {lines.length === 0 ? (
-          <p className="empty">
-            Sua sacola está vazia.
-          </p>
+          <p className="empty">Sua sacola está vazia.</p>
         ) : (
           <>
             <div className="d-list">
               {lines.map(item => (
-                <div
-                  className="d-line"
-                  key={item.idx}
-                >
+                <div className="d-line" key={item.idx}>
                   <div
                     className="d-thumb"
                     style={{
@@ -503,9 +543,7 @@ export default function CartDrawer({
                     <div className="qty">
                       <button
                         type="button"
-                        onClick={() =>
-                          setQty(item.idx, item.qty - 1)
-                        }
+                        onClick={() => setQty(item.idx, item.qty - 1)}
                         aria-label={`Diminuir quantidade de ${item.p.name}`}
                       >
                         −
@@ -515,9 +553,7 @@ export default function CartDrawer({
 
                       <button
                         type="button"
-                        onClick={() =>
-                          setQty(item.idx, item.qty + 1)
-                        }
+                        onClick={() => setQty(item.idx, item.qty + 1)}
                         aria-label={`Aumentar quantidade de ${item.p.name}`}
                       >
                         +
@@ -525,9 +561,7 @@ export default function CartDrawer({
                     </div>
                   </div>
 
-                  <span>
-                    {brl(item.p.price * item.qty)}
-                  </span>
+                  <span>{brl(item.p.price * item.qty)}</span>
                 </div>
               ))}
             </div>
@@ -539,7 +573,10 @@ export default function CartDrawer({
 
             {selectedShippingOption && (
               <div className="d-total">
-                <span>Frete ({selectedShippingOption.id === 'motoboy' ? 'Motoboy' : 'SEDEX'})</span>
+                <span>
+                  Frete (
+                  {selectedShippingOption.id === 'motoboy' ? 'Motoboy' : 'SEDEX'})
+                </span>
                 <b>{brl(shippingPrice)}</b>
               </div>
             )}
@@ -553,36 +590,30 @@ export default function CartDrawer({
               <strong>Finalize seu pedido</strong>
 
               <p>
-                Seu pedido será salvo no sistema e enviado à
-                Solar Move pelo WhatsApp.
+                Seu pedido será salvo no sistema e enviado à Solar Move pelo
+                WhatsApp.
               </p>
             </div>
 
-            <form
-              className="checkout-form"
-              onSubmit={handleSubmit}
-            >
+            <form className="checkout-form" onSubmit={handleSubmit} noValidate>
               <h4>Seus dados</h4>
 
               <label>
                 Nome completo *
-
                 <input
+                  ref={nameInputRef}
                   type="text"
                   value={customer.name}
-                  onChange={e =>
-                    updateCustomer('name', e.target.value)
-                  }
+                  onChange={e => updateCustomer('name', e.target.value)}
                   placeholder="Digite seu nome"
                   autoComplete="name"
-                  required
                 />
               </label>
 
               <label>
                 CPF *
-
                 <input
+                  ref={cpfInputRef}
                   type="text"
                   value={customer.cpf}
                   onChange={e =>
@@ -591,9 +622,8 @@ export default function CartDrawer({
                   placeholder="000.000.000-00"
                   inputMode="numeric"
                   maxLength={14}
-                  aria-invalid={cpfHasError}
+                  aria-invalid={cpfHasError || (submitAttempted && !isValidCpf(customer.cpf))}
                   aria-describedby={cpfHasError ? 'cpf-error' : undefined}
-                  required
                 />
               </label>
 
@@ -605,16 +635,13 @@ export default function CartDrawer({
 
               <label>
                 WhatsApp *
-
                 <input
+                  ref={phoneInputRef}
                   type="tel"
                   value={customer.phone}
-                  onChange={e =>
-                    updateCustomer('phone', e.target.value)
-                  }
+                  onChange={e => updateCustomer('phone', e.target.value)}
                   placeholder="(21) 99999-9999"
                   autoComplete="tel"
-                  required
                 />
               </label>
 
@@ -622,18 +649,15 @@ export default function CartDrawer({
 
               <label>
                 CEP *
-
                 <input
+                  ref={cepInputRef}
                   type="text"
                   value={customer.cep}
-                  onChange={e =>
-                    handleCepChange(e.target.value)
-                  }
+                  onChange={e => handleCepChange(e.target.value)}
                   placeholder="00000-000"
                   inputMode="numeric"
                   autoComplete="postal-code"
                   maxLength={9}
-                  required
                 />
               </label>
 
@@ -703,43 +727,34 @@ export default function CartDrawer({
 
               <label>
                 Rua ou avenida *
-
                 <input
+                  ref={addressInputRef}
                   type="text"
                   value={customer.address}
-                  onChange={e =>
-                    updateCustomer('address', e.target.value)
-                  }
+                  onChange={e => updateCustomer('address', e.target.value)}
                   placeholder="Nome da rua ou avenida"
                   autoComplete="street-address"
-                  required
                 />
               </label>
 
               <div className="checkout-grid">
                 <label>
                   Número *
-
                   <input
+                    ref={numberInputRef}
                     type="text"
                     value={customer.number}
-                    onChange={e =>
-                      updateCustomer('number', e.target.value)
-                    }
+                    onChange={e => updateCustomer('number', e.target.value)}
                     placeholder="Nº"
-                    required
                   />
                 </label>
 
                 <label>
                   Complemento
-
                   <input
                     type="text"
                     value={customer.complement}
-                    onChange={e =>
-                      updateCustomer('complement', e.target.value)
-                    }
+                    onChange={e => updateCustomer('complement', e.target.value)}
                     placeholder="Apto, bloco..."
                   />
                 </label>
@@ -747,8 +762,8 @@ export default function CartDrawer({
 
               <label>
                 Bairro *
-
                 <input
+                  ref={neighborhoodInputRef}
                   type="text"
                   value={customer.neighborhood}
                   onChange={e =>
@@ -756,29 +771,25 @@ export default function CartDrawer({
                   }
                   placeholder="Seu bairro"
                   autoComplete="address-level3"
-                  required
                 />
               </label>
 
               <label>
                 Cidade *
-
                 <input
+                  ref={cityInputRef}
                   type="text"
                   value={customer.city}
-                  onChange={e =>
-                    updateCustomer('city', e.target.value)
-                  }
+                  onChange={e => updateCustomer('city', e.target.value)}
                   placeholder="Sua cidade"
                   autoComplete="address-level2"
-                  required
                 />
               </label>
 
               <label>
                 Estado *
-
                 <input
+                  ref={stateInputRef}
                   type="text"
                   value={customer.state}
                   onChange={e =>
@@ -787,19 +798,15 @@ export default function CartDrawer({
                   placeholder="UF"
                   maxLength={2}
                   autoComplete="address-level1"
-                  required
                 />
               </label>
 
               <label>
                 Ponto de referência
-
                 <input
                   type="text"
                   value={customer.reference}
-                  onChange={e =>
-                    updateCustomer('reference', e.target.value)
-                  }
+                  onChange={e => updateCustomer('reference', e.target.value)}
                   placeholder="Próximo a..."
                 />
               </label>
@@ -847,7 +854,6 @@ export default function CartDrawer({
                 type="submit"
                 className="solar-button"
                 disabled={
-                  !formIsValid ||
                   loadingCep ||
                   loadingShipping ||
                   lines.length === 0 ||
@@ -858,13 +864,20 @@ export default function CartDrawer({
                   ? 'Registrando pedido...'
                   : 'Enviar pedido pelo WhatsApp'}
               </button>
+
+              {submitAttempted && missingFields.length > 0 && (
+                <div
+                  className="cep-status error"
+                  role="alert"
+                  aria-live="polite"
+                >
+                  <strong>Preencha antes de enviar:</strong>{' '}
+                  {missingFields.join(', ')}.
+                </div>
+              )}
             </form>
 
-            <button
-              type="button"
-              className="link"
-              onClick={clearCart}
-            >
+            <button type="button" className="link" onClick={clearCart}>
               Esvaziar sacola
             </button>
           </>
