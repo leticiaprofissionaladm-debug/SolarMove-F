@@ -25,6 +25,18 @@
     </noscript>
     <link rel="icon" type="image/jpeg" href="/logo.jpg" />
     <title>Solar Move — Moda Fitness</title>
+    <style>
+      /* Esconde o botão flutuante padrão do VLibras para acioná-lo pelo menu de Acessibilidade */
+      [vw] [vw-access-button].active {
+        opacity: 0;
+        pointer-events: none;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        position: fixed;
+        right: -9999px;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
@@ -55,7 +67,23 @@
         });
       })();
     </script>
-
+<style>
+  /* Mantém o gatilho do VLibras acionável pelo menu de Acessibilidade, sem botão flutuante solto */
+  [vw] [vw-access-button],
+  [vw] [vw-access-button].active,
+  [vw] .vw-access-button {
+    position: fixed !important;
+    left: -9999px !important;
+    right: auto !important;
+    top: -9999px !important;
+    bottom: auto !important;
+    width: 1px !important;
+    height: 1px !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    overflow: hidden !important;
+  }
+</style>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

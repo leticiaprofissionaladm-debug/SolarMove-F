@@ -433,6 +433,21 @@ html.a11y-dark-mode select:not(.a11y-widget-root *) {
   max-height: 48px !important;
   object-fit: contain !important;
 }
+/* Ajuste de proporção do botão / imagem do VLibras */
+[vw] [vw-access-button] img,
+#vlibras-popup {
+  width: auto !important;
+  height: auto !important;
+  max-width: 48px !important;
+  max-height: 48px !important;
+  object-fit: contain !important;
+}
+
+/* Mantém o gatilho acionável pelo menu de Acessibilidade, sem botão flutuante solto */
 [vw] [vw-access-button] {
-  display: none !important;
+  position: fixed !important;
+  left: -9999px !important;
+  top: -9999px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
