@@ -91,46 +91,20 @@ function ensureVlibrasMount(): HTMLElement | null {
   return root
 }
 
-function initVlibrasWidgetIfReady() {
-  if (window.VLibras?.Widget && !window.VLibrasWidget?.initBtn) {
-    new window.VLibras.Widget('https://vlibras.gov.br/app')
-  }
-}
+function getVlibrasTriggerElements(): HTMLElement[] {
+  const found = new Set<HTMLElement>()
 
-function ensureVlibrasScript(onReady?: () => void) {
-  ensureVlibrasMount()
-
-  if (window.VLibras?.Widget) {
-    initVlibrasWidgetIfReady()
-    onReady?.()
-    return
+  if (window.VLibrasWidget?.initBtn) {
+    found.add(window.VLibrasWidget.initBtn)
   }
 
-  const existingScript = document.querySelector<HTMLScriptElement>(
-    `#${VLIBRAS_SCRIPT_ID}, script[src*="vlibras.gov.br/app/vlibras-plugin.js"]`
-  )
-
-  if (existingScript) {
-    existingScript.addEventListener(
-      'load',
-      () => {
-        initVlibrasWidgetIfReady()
-        onReady?.()
-      },
-      { once: true }
+  document
+    .querySelectorAll<HTMLElement>(
+      '[vw-access-button], .vw-access-button, [data-vw-access-button], .access-button'
     )
-    return
-  }
+    .forEach(el => found.add(el))
 
-  const script = document.createElement('script')
-  script.id = VLIBRAS_SCRIPT_ID
-  script.src = 'https://vlibras.gov.br/app/vlibras-plugin.js'
-  script.async = true
-  script.onload = () => {
-    initVlibrasWidgetIfReady()
-    onReady?.()
-  }
-  document.body.appendChild(script)
+  return Array.from(found)
 }
 
 function fixVlibrasImageRatio() {
@@ -144,6 +118,86 @@ function fixVlibrasImageRatio() {
     img.style.setProperty('max-height', '48px', 'important')
     img.style.setProperty('object-fit', 'contain', 'important')
   })
+}
+
+function syncVlibrasVisibility(librasActivated: boolean) {
+  const vwRoot = document.querySelector<HTMLElement>('[vw]')
+
+  if (!librasActivated) {
+    if (vwRoot) {
+      vwRoot.style.setProperty('display', 'none', 'important')
+      vwRoot.style.setProperty('visibility', 'hidden', 'important')
+      vwRoot.style.setProperty('opacity', '0', 'important')
+      vwRoot.style.setProperty('pointer-events', 'none', 'important')
+    }
+
+    getVlibrasTriggerElements().forEach(btn => {
+      btn.style.setProperty('display', 'none', 'important')
+      btn.style.setProperty('visibility', 'hidden', 'important')
+      btn.style.setProperty('opacity', '0', 'important')
+      btn.style.setProperty('pointer-events', 'none', 'important')
+    })
+  } else {
+    if (vwRoot) {
+      vwRoot.style.removeProperty('display')
+      vwRoot.style.removeProperty('visibility')
+      vwRoot.style.removeProperty('opacity')
+      vwRoot.style.removeProperty('pointer-events')
+    }
+
+    getVlibrasTriggerElements().forEach(btn => {
+      btn.style.setProperty('display', 'block', 'important')
+      btn.style.setProperty('visibility', 'visible', 'important')
+      btn.style.setProperty('opacity', '1', 'important')
+      btn.style.setProperty('pointer-events', 'auto', 'important')
+    })
+  }
+
+  fixVlibrasImageRatio()
+}
+
+function initVlibrasWidgetIfReady(librasActivated: boolean) {
+  if (window.VLibras?.Widget && !window.VLibrasWidget?.initBtn) {
+    new window.VLibras.Widget('https://vlibras.gov.br/app')
+  }
+  syncVlibrasVisibility(librasActivated)
+}
+
+function ensureVlibrasScript(librasActivated: boolean, onReady?: () => void) {
+  ensureVlibrasMount()
+  syncVlibrasVisibility(librasActivated)
+
+  if (window.VLibras?.Widget) {
+    initVlibrasWidgetIfReady(librasActivated)
+    onReady?.()
+    return
+  }
+
+  const existingScript = document.querySelector<HTMLScriptElement>(
+    `#${VLIBRAS_SCRIPT_ID}, script[src*="vlibras.gov.br/app/vlibras-plugin.js"]`
+  )
+
+  if (existingScript) {
+    existingScript.addEventListener(
+      'load',
+      () => {
+        initVlibrasWidgetIfReady(librasActivated)
+        onReady?.()
+      },
+      { once: true }
+    )
+    return
+  }
+
+  const script = document.createElement('script')
+  script.id = VLIBRAS_SCRIPT_ID
+  script.src = 'https://vlibras.gov.br/app/vlibras-plugin.js'
+  script.async = true
+  script.onload = () => {
+    initVlibrasWidgetIfReady(librasActivated)
+    onReady?.()
+  }
+  document.body.appendChild(script)
 }
 
 function applySettingsToDocument(settings: AccessibilitySettings) {
@@ -205,6 +259,7 @@ export default function AccessibilityWidget({
   const [settings, setSettings] = useState<AccessibilitySettings>(loadSettings)
   const [announcement, setAnnouncement] = useState('')
   const [isSpeaking, setIsSpeaking] = useState(false)
+  const [librasActivated, setLibrasActivated] = useState(false)
 
   const triggerRef = useRef<HTMLButtonElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
@@ -220,26 +275,28 @@ export default function AccessibilityWidget({
   }, [settings, onLanguageChange])
 
   useEffect(() => {
-    fixVlibrasImageRatio()
+    document.documentElement.classList.toggle('a11y-libras-active', librasActivated)
+    syncVlibrasVisibility(librasActivated)
+  }, [librasActivated])
+
+  useEffect(() => {
+    syncVlibrasVisibility(librasActivated)
 
     const observer = new MutationObserver(() => {
-      fixVlibrasImageRatio()
+      syncVlibrasVisibility(librasActivated)
     })
 
     observer.observe(document.body, {
       childList: true,
       subtree: true,
+      attributes: true,
+      attributeFilter: ['style', 'class'],
     })
-
-    const stopTimer = window.setTimeout(() => {
-      observer.disconnect()
-    }, 8000)
 
     return () => {
       observer.disconnect()
-      window.clearTimeout(stopTimer)
     }
-  }, [open])
+  }, [open, librasActivated])
 
   useEffect(() => {
     return () => {
@@ -408,59 +465,50 @@ export default function AccessibilityWidget({
       window.speechSynthesis.cancel()
     }
     setIsSpeaking(false)
+    setLibrasActivated(false)
     setSettings(DEFAULT_SETTINGS)
     announce('Configurações de acessibilidade restauradas para o padrão.')
   }
 
   const handleTriggerLibras = () => {
-    fixVlibrasImageRatio()
+    setLibrasActivated(true)
 
-    const tryClickLibras = (): boolean => {
-      if (window.VLibrasWidget?.initBtn) {
-        window.VLibrasWidget.initBtn.click()
-        return true
-      }
+    const openVlibras = (): boolean => {
+      syncVlibrasVisibility(true)
+      const triggers = getVlibrasTriggerElements()
+      if (triggers.length === 0) return false
 
-      const librasBtn = document.querySelector<HTMLElement>(
-        '[vw-access-button], .vw-access-button, [data-vw-access-button]'
-      )
-      if (!librasBtn) return false
+      triggers.forEach(librasBtn => {
+        const clickable =
+          librasBtn.querySelector<HTMLElement>('button, [role="button"], img') ||
+          librasBtn
 
-      const clickable =
-        librasBtn.querySelector<HTMLElement>('button, [role="button"], img') ||
-        librasBtn
+        clickable.click()
+        if (clickable !== librasBtn) {
+          librasBtn.click()
+        }
+      })
 
-      clickable.click()
-      if (clickable !== librasBtn) {
-        librasBtn.click()
-      }
       return true
     }
 
-    ensureVlibrasScript(() => {
+    ensureVlibrasScript(true, () => {
       window.setTimeout(() => {
-        if (tryClickLibras()) {
-          fixVlibrasImageRatio()
-          announce('Intérprete VLibras acionado.')
+        if (openVlibras()) {
+          announce('Intérprete VLibras ativado.')
         }
-      }, 150)
+      }, 250)
     })
 
-    if (tryClickLibras()) {
-      announce('Acionando tradutor VLibras.')
-      return
-    }
-
     window.setTimeout(() => {
-      if (tryClickLibras()) {
-        fixVlibrasImageRatio()
-        announce('Acionando tradutor VLibras.')
+      if (openVlibras()) {
+        announce('Ativando tradutor VLibras.')
       } else {
         announce(
           'Não foi possível abrir o VLibras agora. Tente novamente em instantes.'
         )
       }
-    }, 800)
+    }, 300)
   }
 
   const fontScalePercent =
@@ -660,11 +708,12 @@ export default function AccessibilityWidget({
 
             <button
               type="button"
-              className="a11y-libras-btn"
+              className={`a11y-libras-btn ${librasActivated ? 'is-active' : ''}`}
+              aria-pressed={librasActivated}
               onClick={handleTriggerLibras}
             >
               <span>Intérprete de Libras (VLibras)</span>
-              <small>Ativar</small>
+              <small>{librasActivated ? 'Ativo' : 'Ativar'}</small>
             </button>
           </div>
 

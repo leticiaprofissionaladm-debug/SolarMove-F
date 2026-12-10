@@ -424,30 +424,25 @@ html.a11y-dark-mode select:not(.a11y-widget-root *) {
   }
 }
 
-/* Ajuste de proporção do botão / imagem do VLibras */
-[vw] [vw-access-button] img,
-#vlibras-popup {
-  width: auto !important;
-  height: auto !important;
-  max-width: 48px !important;
-  max-height: 48px !important;
-  object-fit: contain !important;
-}
-/* Ajuste de proporção do botão / imagem do VLibras */
-[vw] [vw-access-button] img,
-#vlibras-popup {
-  width: auto !important;
-  height: auto !important;
-  max-width: 48px !important;
-  max-height: 48px !important;
-  object-fit: contain !important;
-}
+/* =========================================
+   VLIBRAS: OCULTO ATÉ ATIVAR NO MENU DE ACESSIBILIDADE
+========================================= */
 
-/* Mantém o gatilho acionável pelo menu de Acessibilidade, sem botão flutuante solto */
-[vw] [vw-access-button] {
-  position: fixed !important;
-  left: -9999px !important;
-  top: -9999px !important;
+html:not(.a11y-libras-active) [vw],
+html:not(.a11y-libras-active) [vw] [vw-access-button],
+html:not(.a11y-libras-active) [vw] [vw-access-button] *,
+html:not(.a11y-libras-active) .access-button {
+  display: none !important;
+  visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
+}
+
+[vw] [vw-access-button] img,
+#vlibras-popup {
+  width: auto !important;
+  height: auto !important;
+  max-width: 48px !important;
+  max-height: 48px !important;
+  object-fit: contain !important;
 }
