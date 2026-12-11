@@ -155,7 +155,6 @@ export default function AdminCustomers() {
             email: cleanEmail,
             phone: cleanPhone || null,
             password: cleanPassword,
-            role: 'CUSTOMER',
           }),
         },
         'admin'
