@@ -26,6 +26,16 @@ export default function AdminCustomers() {
   const [selected, setSelected] = useState<Customer | null>(null)
   const [search, setSearch] = useState('')
 
+  // CADASTRO DE NOVA CLIENTE PELO ADMIN
+  const [showCreateForm, setShowCreateForm] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [newEmail, setNewEmail] = useState('')
+  const [newPhone, setNewPhone] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState('')
+
+  // EDIÇÃO DE CLIENTE EXISTENTE
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null)
   const [editName, setEditName] = useState('')
   const [editEmail, setEditEmail] = useState('')
@@ -88,7 +98,102 @@ export default function AdminCustomers() {
     })
   }, [customers, search])
 
+  const openCreateForm = () => {
+    cancelEditing()
+    setShowCreateForm(true)
+    setNewName('')
+    setNewEmail('')
+    setNewPhone('')
+    setNewPassword('')
+    setCreateError('')
+    setFeedbackMessage('')
+  }
+
+  const cancelCreateForm = () => {
+    setShowCreateForm(false)
+    setNewName('')
+    setNewEmail('')
+    setNewPhone('')
+    setNewPassword('')
+    setCreateError('')
+  }
+
+  const handleCreateCustomer = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    const cleanName = newName.trim()
+    const cleanEmail = newEmail.trim().toLowerCase()
+    const cleanPhone = newPhone.trim()
+    const cleanPassword = newPassword
+
+    if (!cleanName) {
+      setCreateError('Informe o nome da cliente.')
+      return
+    }
+
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setCreateError('Informe um e-mail válido.')
+      return
+    }
+
+    if (cleanPassword.length < 8) {
+      setCreateError('A senha inicial precisa ter pelo menos 8 caracteres.')
+      return
+    }
+
+    setCreating(true)
+    setCreateError('')
+    setFeedbackMessage('')
+
+    try {
+      const createdResponse = await apiRequest(
+        '/users',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            name: cleanName,
+            email: cleanEmail,
+            phone: cleanPhone || null,
+            password: cleanPassword,
+            role: 'CUSTOMER',
+          }),
+        },
+        'admin'
+      )
+
+      const createdUser =
+        createdResponse?.data && typeof createdResponse.data === 'object'
+          ? createdResponse.data
+          : createdResponse
+
+      const newEntry: Customer = {
+        id: createdUser?.id ?? `tmp-${Date.now()}`,
+        name: createdUser?.name ?? cleanName,
+        email: createdUser?.email ?? cleanEmail,
+        phone:
+          createdUser?.phone !== undefined
+            ? createdUser.phone
+            : cleanPhone || null,
+        createdAt: createdUser?.createdAt ?? new Date().toISOString(),
+        orders: createdUser?.orders ?? [],
+      }
+
+      setCustomers(prev => [newEntry, ...prev])
+      setFeedbackMessage('Cliente cadastrada com sucesso!')
+      cancelCreateForm()
+    } catch (err) {
+      setCreateError(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível cadastrar a cliente.'
+      )
+    } finally {
+      setCreating(false)
+    }
+  }
+
   const startEditing = (customer: Customer) => {
+    cancelCreateForm()
     setEditingCustomer(customer)
     setEditName(customer.name || '')
     setEditEmail(customer.email || '')
@@ -227,11 +332,109 @@ export default function AdminCustomers() {
                 }`}
           </p>
         </div>
+
+        <button
+          type="button"
+          className="solar-button"
+          onClick={openCreateForm}
+          disabled={creating}
+        >
+          + Cadastrar cliente
+        </button>
       </div>
 
       {feedbackMessage && (
         <div className="admin-content-card">
           <div className="admin-finance-positive">{feedbackMessage}</div>
+        </div>
+      )}
+
+      {showCreateForm && (
+        <div className="admin-content-card">
+          <div className="admin-section-heading">
+            <h3>Nova cliente</h3>
+            <button
+              type="button"
+              className="ghost"
+              onClick={cancelCreateForm}
+              disabled={creating}
+            >
+              Cancelar
+            </button>
+          </div>
+
+          <form
+            onSubmit={handleCreateCustomer}
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: 14,
+              marginTop: 14,
+              alignItems: 'end',
+            }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label style={{ fontSize: 12, fontWeight: 600 }}>Nome</label>
+              <input
+                type="text"
+                value={newName}
+                onChange={e => setNewName(e.target.value)}
+                placeholder="Nome completo"
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label style={{ fontSize: 12, fontWeight: 600 }}>E-mail</label>
+              <input
+                type="email"
+                value={newEmail}
+                onChange={e => setNewEmail(e.target.value)}
+                placeholder="cliente@email.com"
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label style={{ fontSize: 12, fontWeight: 600 }}>Telefone</label>
+              <input
+                type="text"
+                value={newPhone}
+                onChange={e => setNewPhone(e.target.value)}
+                placeholder="(21) 99999-9999"
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label style={{ fontSize: 12, fontWeight: 600 }}>
+                Senha inicial
+              </label>
+              <input
+                type="password"
+                value={newPassword}
+                onChange={e => setNewPassword(e.target.value)}
+                placeholder="Mínimo 8 caracteres"
+              />
+            </div>
+
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button
+                type="submit"
+                className="solar-button"
+                disabled={creating}
+                style={{ minHeight: 42 }}
+              >
+                {creating ? 'Cadastrando...' : 'Salvar cliente'}
+              </button>
+            </div>
+          </form>
+
+          {createError && (
+            <p
+              className="admin-finance-negative"
+              style={{ marginTop: 12, marginBottom: 0 }}
+            >
+              {createError}
+            </p>
+          )}
         </div>
       )}
 
@@ -455,7 +658,6 @@ export default function AdminCustomers() {
             </div>
           )}
         </div>
-        
       )}
     </div>
   )
