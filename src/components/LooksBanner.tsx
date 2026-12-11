@@ -57,20 +57,6 @@ export default function LooksBanner() {
   }, [])
 
   useEffect(() => {
-    looks.forEach(item => {
-      if (!item.image) return
-      const img = new Image()
-      img.decoding = 'async'
-      img.src = item.image
-      if (typeof img.decode === 'function') {
-        img.decode().catch(() => {
-          // Ignora falhas de decodificação antecipada
-        })
-      }
-    })
-  }, [looks])
-
-  useEffect(() => {
     if (active >= looks.length && looks.length > 0) {
       setActive(0)
     }
@@ -141,15 +127,15 @@ export default function LooksBanner() {
         >
           {looks.map((l, i) => {
             const isCurrent = i === active
-            const isFirst = i === 0
+            const shouldEagerLoad = isCurrent || i === 0
             return (
               <img
                 key={l.id ?? `${l.name}-${i}`}
                 src={l.image}
                 alt={`Look ${l.name}`}
-                loading="eager"
-                decoding={isFirst ? 'sync' : 'async'}
-                fetchPriority={isFirst ? 'high' : undefined}
+                loading={shouldEagerLoad ? 'eager' : 'lazy'}
+                decoding={shouldEagerLoad ? 'sync' : 'async'}
+                fetchPriority={isCurrent ? 'high' : undefined}
                 className={`stage-photo ${isCurrent ? 'on' : ''}`}
                 style={{ backgroundColor: l.color }}
               />

@@ -37,6 +37,64 @@ type UploadResponse = {
   url: string
 }
 
+export function optimizeCloudinaryUrl(
+  url: string | undefined | null,
+  width = 500,
+): string {
+  if (!url) return ''
+
+  try {
+    const parsed = new URL(url)
+    if (!parsed.hostname.endsWith('res.cloudinary.com')) {
+      return url
+    }
+
+    const uploadMarker = '/image/upload/'
+    const markerIndex = parsed.pathname.indexOf(uploadMarker)
+    if (markerIndex === -1) {
+      return url
+    }
+
+    const afterUpload = parsed.pathname.slice(markerIndex + uploadMarker.length)
+    const firstSegment = afterUpload.split('/')[0] || ''
+    if (
+      firstSegment.includes('f_auto') ||
+      firstSegment.includes('q_auto') ||
+      /(?:^|,)w_\d+/.test(firstSegment)
+    ) {
+      return url
+    }
+
+    const transformation = `f_auto,q_auto,w_${width},c_limit`
+    parsed.pathname =
+      parsed.pathname.slice(0, markerIndex + uploadMarker.length) +
+      `${transformation}/` +
+      afterUpload
+
+    return parsed.toString()
+  } catch {
+    return url
+  }
+}
+
+function normalizeProductImages(product: Product): Product {
+  const optimizedList = Array.isArray(product.images)
+    ? product.images
+        .map(img => optimizeCloudinaryUrl(img, 500))
+        .filter(Boolean)
+    : []
+
+  const mainImage =
+    optimizeCloudinaryUrl(product.image, 500) || optimizedList[0] || ''
+
+  return {
+    ...product,
+    image: mainImage,
+    images:
+      optimizedList.length > 0 ? optimizedList : mainImage ? [mainImage] : [],
+  }
+}
+
 export async function uploadProductImage(
   file: File,
 ): Promise<string> {
@@ -103,7 +161,7 @@ export async function getProducts(): Promise<Product[]> {
         signal: controller.signal,
       })) as Product[] | null
 
-      return Array.isArray(data) ? data : []
+      return Array.isArray(data) ? data.map(normalizeProductImages) : []
     } finally {
       window.clearTimeout(timeoutId)
     }

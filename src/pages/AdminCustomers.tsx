@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { apiRequest } from '../services/api'
 import { brl } from '../store-helpers'
-import React from 'react'
 
 interface CustomerOrder {
   id: number | string
