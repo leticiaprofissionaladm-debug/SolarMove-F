@@ -102,7 +102,7 @@ export async function quoteShipping(payload: {
       method: 'POST',
       body: JSON.stringify(payload),
     },
-    'customer',
+    'auto',
   ) as Promise<ShippingQuoteResponse>
 }
 
@@ -123,7 +123,7 @@ export async function createOrder(
       },
       body: JSON.stringify(payload),
     },
-    'customer',
+    'auto',
   ) as Promise<ApiOrder>
 }
 
@@ -186,6 +186,7 @@ export async function deleteOrder(id: string) {
     'admin',
   )
 }
+
 export async function cancelMyOrder(id: string) {
   return apiRequest(
     `/orders/${id}/cancel`,

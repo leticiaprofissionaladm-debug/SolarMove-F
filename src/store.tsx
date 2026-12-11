@@ -377,9 +377,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const favs = currentCustomer
-    ? favoriteLists[currentCustomer.id] ?? []
-    : []
+  const favOwnerId =
+    currentCustomer?.id ?? (isAdminAuthenticated ? 'admin' : null)
+
+  const favs = favOwnerId ? favoriteLists[favOwnerId] ?? [] : []
 
   const value: Ctx = {
     products,
@@ -761,21 +762,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
 
     toggleFav: id => {
-      if (!currentCustomer) {
+      const ownerId =
+        currentCustomer?.id ?? (isAdminAuthenticated ? 'admin' : null)
+
+      if (!ownerId) {
         alert('Entre na sua conta para adicionar favoritos.')
         return
       }
 
       setFavoriteLists(current => {
-        const customerFavs = current[currentCustomer.id] ?? []
+        const ownerFavs = current[ownerId] ?? []
 
-        const updatedFavs = customerFavs.includes(id)
-          ? customerFavs.filter(item => item !== id)
-          : [...customerFavs, id]
+        const updatedFavs = ownerFavs.includes(id)
+          ? ownerFavs.filter(item => item !== id)
+          : [...ownerFavs, id]
 
         return {
           ...current,
-          [currentCustomer.id]: updatedFavs,
+          [ownerId]: updatedFavs,
         }
       })
     },
