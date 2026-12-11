@@ -17,7 +17,7 @@ const CustomerOrdersModal = lazy(
 )
 const Admin = lazy(() => import('./components/Admin'))
 const Institutional = lazy(() => import('./components/Institutional'))
-const Login = lazy(() => import('./components/auth/Login'))
+import Login from './components/auth/Login'
 const Register = lazy(() => import('./components/auth/Register'))
 const ForgotPassword = lazy(() => import('./components/auth/ForgotPassword'))
 const ResetPassword = lazy(() => import('./components/auth/ResetPassword'))
