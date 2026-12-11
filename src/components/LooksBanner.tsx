@@ -57,6 +57,26 @@ export default function LooksBanner() {
   }, [])
 
   useEffect(() => {
+    looks.forEach(item => {
+      if (!item.image) return
+      const img = new Image()
+      img.decoding = 'async'
+      img.src = item.image
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {
+          // Ignora falhas de decodificação antecipada
+        })
+      }
+    })
+  }, [looks])
+
+  useEffect(() => {
+    if (active >= looks.length && looks.length > 0) {
+      setActive(0)
+    }
+  }, [active, looks.length])
+
+  useEffect(() => {
     if (paused || looks.length === 0) return
     const t = window.setInterval(() => setActive(c => (c + 1) % looks.length), 4500)
     return () => window.clearInterval(t)
@@ -127,7 +147,7 @@ export default function LooksBanner() {
                 key={l.id ?? `${l.name}-${i}`}
                 src={l.image}
                 alt={`Look ${l.name}`}
-                loading={isCurrent || isFirst ? 'eager' : 'lazy'}
+                loading="eager"
                 decoding={isFirst ? 'sync' : 'async'}
                 fetchPriority={isFirst ? 'high' : undefined}
                 className={`stage-photo ${isCurrent ? 'on' : ''}`}

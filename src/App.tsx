@@ -293,8 +293,8 @@ function Shell() {
 
   return (
     <>
-      <header className="solar-header">
-        <a href="#inicio" className="solar-brand" aria-label="Solar Move">
+    <header className="solar-header">
+        <a href="#inicio" className="solar-brand" aria-label="Solar Move — Início">
           <img src="/logo.jpg" alt="Solar Move, moda fitness" />
         </a>
 
@@ -315,7 +315,16 @@ function Shell() {
             aria-label={`Favoritos (${favs.length} itens)`}
             onClick={() => setOnlyFavs(true)}
           >
-            ♥ <b>{favs.length}</b>
+            <svg
+              className="btn-icon"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            </svg>
+            <span className="btn-label">Favoritos</span>
+            <b>{favs.length}</b>
           </a>
 
           <button
@@ -324,7 +333,22 @@ function Shell() {
             aria-label={`Abrir sacola (${count} itens)`}
             onClick={() => setCartOpen(true)}
           >
-            Sacola <b>{count}</b>
+            <svg
+              className="btn-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <path d="M16 10a4 4 0 0 1-8 0" />
+            </svg>
+            <span className="btn-label">Sacola</span>
+            <b>{count}</b>
           </button>
 
           <button
@@ -344,7 +368,22 @@ function Shell() {
               onClick={handleOpenAdminFromStore}
               title="Voltar ao painel administrativo"
             >
-              Painel Admin
+              <svg
+                className="btn-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="3" width="7" height="7" />
+                <rect x="14" y="3" width="7" height="7" />
+                <rect x="14" y="14" width="7" height="7" />
+                <rect x="3" y="14" width="7" height="7" />
+              </svg>
+              <span className="btn-label">Painel Admin</span>
             </button>
           ) : currentCustomer ? (
             <>
@@ -353,7 +392,21 @@ function Shell() {
                 type="button"
                 onClick={handleOpenMyOrders}
               >
-                Meus pedidos <b>{myOrdersCount}</b>
+                <svg
+                  className="btn-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                </svg>
+                <span className="btn-label">Pedidos</span>
+                <b>{myOrdersCount}</b>
               </button>
 
               <button
@@ -365,7 +418,21 @@ function Shell() {
                 }}
                 title="Sair da conta"
               >
-                Sair ({currentCustomer.name.split(' ')[0]})
+                <svg
+                  className="btn-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+                <span className="btn-label">Sair ({currentCustomer.name.split(' ')[0]})</span>
               </button>
             </>
           ) : (
@@ -374,7 +441,20 @@ function Shell() {
               type="button"
               onClick={() => setAuthPage('login')}
             >
-              Minha conta
+              <svg
+                className="btn-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <span className="btn-label">Minha conta</span>
             </button>
           )}
         </div>
