@@ -5,6 +5,16 @@ import { WHATSAPP, type Product } from '../store'
 import { uploadReviewImage } from '../services/products'
 import '../Catalog.css'
 
+function optimizeCloudinaryUrl(url: string, width: number): string {
+  if (!url || !url.includes('res.cloudinary.com') || !url.includes('/upload/')) {
+    return url
+  }
+  if (/\/upload\/[^/]*\b(w_|f_auto|q_auto)\b/.test(url)) {
+    return url
+  }
+  return url.replace('/upload/', `/upload/f_auto,q_auto,c_limit,w_${width}/`)
+}
+
 function FilterIcon({ size = 16 }: { size?: number }) {
   return (
     <svg
@@ -328,7 +338,7 @@ function Modal({
         <div className="m-gallery">
           {currentImage ? (
             <img
-              src={currentImage}
+              src={optimizeCloudinaryUrl(currentImage, 720)}
               alt={`${p.name} - foto ${selectedImage + 1}`}
               className="m-img"
               decoding="async"
@@ -570,7 +580,7 @@ function Modal({
                   }}
                 >
                   <img
-                    src={rv.imageUrl}
+                    src={optimizeCloudinaryUrl(rv.imageUrl, 240)}
                     alt="Prévia da foto da avaliação"
                     loading="lazy"
                     decoding="async"
@@ -634,7 +644,7 @@ function Modal({
 
                 {r.imageUrl && (
                   <img
-                    src={r.imageUrl}
+                    src={optimizeCloudinaryUrl(r.imageUrl, 360)}
                     alt={`Foto enviada por ${r.name}`}
                     loading="lazy"
                     decoding="async"
@@ -1053,8 +1063,9 @@ export default function Catalog({
               >
                 {cover && (
                   <img
-                    src={cover}
+                    src={optimizeCloudinaryUrl(cover, 360)}
                     alt={p.name}
+                    loading="lazy"
                     decoding="async"
                     style={{
                       width: '100%',
