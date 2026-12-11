@@ -326,16 +326,16 @@ function Modal({
 
         {/* GALERIA DE FOTOS */}
         <div className="m-gallery">
-          <div
-            className="m-img"
-            style={{
-              backgroundImage: currentImage
-                ? `url("${currentImage}")`
-                : 'none',
-            }}
-            role="img"
-            aria-label={`${p.name} - foto ${selectedImage + 1}`}
-          />
+          {currentImage ? (
+            <img
+              src={currentImage}
+              alt={`${p.name} - foto ${selectedImage + 1}`}
+              className="m-img"
+              decoding="async"
+            />
+          ) : (
+            <div className="m-img m-img--empty" aria-hidden="true" />
+          )}
 
           {images.length > 1 && (
             <>
@@ -1059,7 +1059,9 @@ export default function Catalog({
                     style={{
                       width: '100%',
                       height: '100%',
-                      objectFit: 'cover',
+                      objectFit: 'contain',
+                      objectPosition: 'center',
+                      backgroundColor: 'var(--solar-background)',
                       display: 'block',
                     }}
                   />

@@ -56,9 +56,10 @@
     height: 100%;
     min-width: 0;
 }
-
 #colecao .p-grid .p-card > .p-img {
-    display: block !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     width: 100% !important;
     height: auto !important;
     flex-shrink: 0;
@@ -66,10 +67,19 @@
     border-radius: 0 !important;
     clip-path: none !important;
     mask: none !important;
-    background-size: cover !important;
+    background-color: var(--solar-background) !important;
+    background-size: contain !important;
     background-position: center !important;
     background-repeat: no-repeat !important;
     cursor: pointer;
+}
+
+#colecao .p-grid .p-card > .p-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    background-color: var(--solar-background);
 }
 
 .p-card h3 {
@@ -208,11 +218,11 @@
     position: relative;
     background: var(--solar-background);
     border-radius: 0;
-    width: min(960px, 100%);
+    width: min(1020px, 100%);
     max-height: 92vh;
     overflow: auto;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(320px, 1.12fr) minmax(300px, 1fr);
     text-align: left;
 }
 
@@ -237,17 +247,24 @@
     padding: 18px;
     box-sizing: border-box;
     background: var(--solar-background);
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
-
-.m-gallery .m-img {
+.modal .m-gallery .m-img {
     display: block;
     width: 100%;
-    height: 520px;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    max-height: 620px;
     min-height: 0;
-    background: var(--solar-neutral);
-    background-position: center;
-    background-size: cover;
-    background-repeat: no-repeat;
+    object-fit: contain;
+    object-position: center;
+    background: var(--solar-background);
+}
+
+.modal .m-gallery .m-img--empty {
+    height: 460px;
 }
 
 /* Setas laterais */
@@ -431,7 +448,7 @@
 .m-actions {
     display: grid;
     gap: 10px;
-    margin-top: 8px;
+    margin: 8px 0;
 }
 
 .ghost {
@@ -680,8 +697,13 @@ textarea {
         padding: 12px;
     }
 
-    .m-gallery .m-img {
-        height: 390px;
+    .modal .m-gallery .m-img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 3 / 4;
+        max-height: 62vh;
+        object-fit: contain;
+        object-position: center;
     }
 
     .m-info {
@@ -725,8 +747,13 @@ textarea {
         text-overflow: ellipsis;
     }
 
-    .m-gallery .m-img {
-        height: 340px;
+    .modal .m-gallery .m-img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 3 / 4;
+        max-height: 58vh;
+        object-fit: contain;
+        object-position: center;
     }
 
     .m-info {
