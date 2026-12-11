@@ -3,6 +3,7 @@ import './App.css'
 
 import LooksBanner from './components/LooksBanner'
 import Catalog from './components/Catalog'
+import Login from './components/auth/Login'
 import {
   confirmPasswordReset,
   requestPasswordReset,
@@ -17,7 +18,6 @@ const CustomerOrdersModal = lazy(
 )
 const Admin = lazy(() => import('./components/Admin'))
 const Institutional = lazy(() => import('./components/Institutional'))
-import Login from './components/auth/Login'
 const Register = lazy(() => import('./components/auth/Register'))
 const ForgotPassword = lazy(() => import('./components/auth/ForgotPassword'))
 const ResetPassword = lazy(() => import('./components/auth/ResetPassword'))
@@ -243,14 +243,12 @@ function Shell() {
 
   if (authPage === 'login') {
     return (
-      <Suspense fallback={null}>
-        <Login
-          onLogin={handleLogin}
-          onRegister={() => setAuthPage('register')}
-          onForgotPassword={() => setAuthPage('forgot')}
-          onBack={() => setAuthPage(null)}
-        />
-      </Suspense>
+      <Login
+        onLogin={handleLogin}
+        onRegister={() => setAuthPage('register')}
+        onForgotPassword={() => setAuthPage('forgot')}
+        onBack={() => setAuthPage(null)}
+      />
     )
   }
 
@@ -293,9 +291,9 @@ function Shell() {
 
   return (
     <>
-    <header className="solar-header">
+      <header className="solar-header">
         <a href="#inicio" className="solar-brand" aria-label="Solar Move — Início">
-          <img src="/logo.jpg" alt="Solar Move, moda fitness" />
+          <img src="/logo-otimizado.jpg" alt="Solar Move, moda fitness" />
         </a>
 
         <nav
@@ -437,26 +435,26 @@ function Shell() {
             </>
           ) : (
             <button
-            className="icon-btn"
-            type="button"
-            aria-label="Minha conta"
-            onClick={() => setAuthPage('login')}
-          >
-            <svg
-              className="btn-icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+              className="icon-btn"
+              type="button"
+              aria-label="Minha conta"
+              onClick={() => setAuthPage('login')}
             >
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-              <circle cx="12" cy="7" r="4" />
-            </svg>
-            <span className="btn-label">Minha conta</span>
-          </button>
+              <svg
+                className="btn-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <span className="btn-label">Minha conta</span>
+            </button>
           )}
         </div>
       </header>
@@ -565,7 +563,7 @@ function Shell() {
         <div className="sm-footer-content">
           <div className="sm-footer-brand">
             <a href="#inicio" aria-label="Voltar ao início">
-              <img src="/logo.jpg" alt="Solar Move" />
+              <img src="/logo-otimizado.jpg" alt="Solar Move" />
             </a>
 
             <p>Movimente-se com estilo.</p>
