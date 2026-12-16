@@ -300,10 +300,10 @@ function Shell() {
           aria-label="Navegação principal"
           className={menuOpen ? 'nav-menu active' : 'nav-menu'}
         >
-          <a href="#inicio" onClick={close}>Início</a>
-          <a href="#colecao" onClick={close}>Coleção</a>
-          <a href="#sobre" onClick={close}>Sobre nós</a>
-          <a href="#contato" onClick={close}>Contato</a>
+          <a href="#inicio" style={{ whiteSpace: 'nowrap' }} onClick={close}>Início</a>
+          <a href="#colecao" style={{ whiteSpace: 'nowrap' }} onClick={close}>Coleção</a>
+          <a href="#sobre" style={{ whiteSpace: 'nowrap' }} onClick={close}>Sobre nós</a>
+          <a href="#contato" style={{ whiteSpace: 'nowrap' }} onClick={close}>Contato</a>
         </nav>
 
         <div className="header-actions">

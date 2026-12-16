@@ -1,5 +1,4 @@
 /* CABEÇALHO */
-
 .solar-header {
   position: absolute;
   inset: 0 0 auto 0;
@@ -7,24 +6,17 @@
   width: 100%;
   max-width: 100%;
   min-height: 98px;
-  padding: 12px clamp(14px, 4vw, 7%);
+  padding: 12px clamp(14px, 3vw, 5%);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: clamp(12px, 2vw, 28px);
+  flex-wrap: nowrap;
+  gap: clamp(10px, 1.6vw, 24px);
   color: var(--solar-background);
 }
-
-.solar-brand {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  border-radius: 50%;
-}
-
 .solar-brand img {
-  width: clamp(70px, 8vw, 96px);
-  height: clamp(70px, 8vw, 96px);
+  width: clamp(64px, 7vw, 92px);
+  height: clamp(64px, 7vw, 92px);
   border-radius: 50%;
   object-fit: cover;
   display: block;
@@ -33,23 +25,24 @@
 .nav-menu {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: clamp(16px, 2.6vw, 36px);
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  gap: clamp(12px, 1.8vw, 28px);
 }
 
 .nav-menu a {
-  font-size: 15px;
+  font-size: clamp(13.5px, 1.05vw, 15px);
   font-weight: 500;
   opacity: .94;
   transition: .2s;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .nav-menu a:hover {
   opacity: 1;
   color: var(--solar-gold-light);
 }
-
 .header-actions {
   display: flex;
   align-items: center;
