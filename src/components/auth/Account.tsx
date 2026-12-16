@@ -108,7 +108,7 @@ export default function Account({
     <main className="account-page">
       <header className="account-header">
         <a href="/" className="account-logo">
-          <img src="/logo.jpg" alt="Solar Move" />
+          <img src="/logo.webp" alt="Solar Move" />
         </a>
 
         <div>

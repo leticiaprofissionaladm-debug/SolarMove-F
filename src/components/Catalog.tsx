@@ -1062,20 +1062,21 @@ export default function Catalog({
                 aria-label={`Ver ${p.name}`}
               >
                 {cover && (
-                  <img
-                    src={optimizeCloudinaryUrl(cover, 360)}
-                    alt={p.name}
-                    loading="lazy"
-                    decoding="async"
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'contain',
-                      objectPosition: 'center',
-                      backgroundColor: 'var(--solar-background)',
-                      display: 'block',
-                    }}
-                  />
+                 <img
+                 src={optimizeCloudinaryUrl(cover, 220)}
+                 alt={p.name}
+                 loading="lazy"
+                 decoding="async"
+                 style={{
+                   width: '100%',
+                   height: '100%',
+                   objectFit: 'contain',
+                   objectPosition: 'center',
+                   backgroundColor: 'var(--solar-background)',
+                   display: 'block',
+                 }}
+               />
+                   
                 )}
               </button>
 

@@ -293,7 +293,7 @@ function Shell() {
     <>
       <header className="solar-header">
         <a href="#inicio" className="solar-brand" aria-label="Solar Move — Início">
-          <img src="/logo-otimizado.jpg" alt="Solar Move, moda fitness" />
+          <img src="/logo-otimizado.webp" alt="Solar Move, moda fitness" />
         </a>
 
         <nav
@@ -563,7 +563,7 @@ function Shell() {
         <div className="sm-footer-content">
           <div className="sm-footer-brand">
             <a href="#inicio" aria-label="Voltar ao início">
-              <img src="/logo-otimizado.jpg" alt="Solar Move" />
+              <img src="/logo-otimizado.webp" alt="Solar Move" />
             </a>
 
             <p>Movimente-se com estilo.</p>

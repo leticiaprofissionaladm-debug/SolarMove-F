@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./public/logo.jpg" alt="Logo Solar Move" width="160" />
+  <img src="./public/logo.webp" alt="Logo Solar Move" width="160" />
 </p>
 
 <h1 align="center">Solar Move — Plataforma de Moda Fitness</h1>

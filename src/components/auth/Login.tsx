@@ -63,7 +63,7 @@ export default function Login({
   return (
     <main className="auth-page">
       <section className="auth-image">
-        <img src="/logo.jpg" alt="Solar Move" />
+        <img src="/logo.webp" alt="Solar Move" />
 
         <div className="auth-image-content">
           <span>SOLAR MOVE</span>

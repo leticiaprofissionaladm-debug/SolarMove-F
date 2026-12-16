@@ -23,7 +23,7 @@ import {
 import '../Catalog.css'
 import './Admin.css'
 
-const LOGO_SRC = '/logo.jpg'
+const LOGO_SRC = '/logo.webp'
 
 const empty = {
   id: '',

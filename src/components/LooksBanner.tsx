@@ -5,11 +5,11 @@ import './LooksBanner.css'
 import React from 'react'
 
 const DEFAULT_LOOKS: HeroLookItem[] = [
-  { name: 'Preto e Rosa', piece: 'Macaquinho', image: '/looks-otimizados/look-preto.jpg', color: '#9BAA70' },
-  { name: 'Marrom', piece: 'Short + top', image: '/looks-otimizados/look-marrom.jpg', color: '#684438' },
-  { name: 'Verde', piece: 'Top', image: '/looks-otimizados/look-verde.jpg', color: '#172329' },
-  { name: 'Branco', piece: 'Camisetas', image: '/looks-otimizados/look-branco.jpg', color: '#DDA4C4' },
-  { name: 'Preto e Bege', piece: 'Corta vento', image: '/looks-otimizados/look-casaco.jpg', color: '#62B9C4' },
+  { name: 'Preto e Rosa', piece: 'Macaquinho', image: '/looks-otimizados/look-preto.webp', color: '#9BAA70' },
+  { name: 'Marrom', piece: 'Short + top', image: '/looks-otimizados/look-marrom.webp', color: '#684438' },
+  { name: 'Verde', piece: 'Top', image: '/looks-otimizados/look-verde.webp', color: '#172329' },
+  { name: 'Branco', piece: 'Camisetas', image: '/looks-otimizados/look-branco.webp', color: '#DDA4C4' },
+  { name: 'Preto e Bege', piece: 'Corta vento', image: '/looks-otimizados/look-casaco.webp', color: '#62B9C4' },
 ]
 
 type LensState = {
