@@ -2,14 +2,14 @@
   <img src="https://raw.githubusercontent.com/leticiaprofissionaladm-debug/SolarMove-F/main/public/logo.webp" alt="Logo Solar Move" width="160" />
 </p>
 
-<h1 align="center">SolarMove-B — API RESTful E-commerce Solar Move</h1>
+<h1 align="center">SolarMove-F — Plataforma de Moda Fitness</h1>
 
 <p align="center">
-  <strong>API modular em NestJS + TypeScript + Prisma ORM + MySQL</strong><br />
-  <a href="https://solarmove-b.onrender.com/api/docs">Swagger API</a> ·
+  <strong>Aplicação web em React + TypeScript + Vite</strong><br />
   <a href="https://solarmove-f.onrender.com">Frontend Online</a> ·
-  <a href="https://github.com/leticiaprofissionaladm-debug/SolarMove-B">Backend no GitHub</a> ·
-  <a href="https://github.com/leticiaprofissionaladm-debug/SolarMove-F">Frontend no GitHub</a>
+  <a href="https://solarmove-b.onrender.com/api/docs">Swagger API</a> ·
+  <a href="https://github.com/leticiaprofissionaladm-debug/SolarMove-F">Frontend no GitHub</a> ·
+  <a href="https://github.com/leticiaprofissionaladm-debug/SolarMove-B">Backend no GitHub</a>
 </p>
 
 ---
